@@ -85,7 +85,7 @@ test('installer contains exactly the selected apps and nothing else from the reg
 
 test('Office entry carries no WinGet ID', () => {
   const t = api.buildInstaller(['microsoft-365']);
-  assert.ok(t.includes("@{ AppId = 'microsoft-365'; Name = 'Microsoft 365 Apps'; Method = 'office'; MinFreeMB = 10240 }"));
+  assert.ok(t.includes("@{ AppId = 'microsoft-365'; Name = 'Microsoft 365 Apps'; Method = 'office'; MinFreeMB = 10240; TimeoutMin = 90 }"));
   assert.equal(/WingetId = 'Microsoft/.test(t), false);
 });
 
@@ -133,5 +133,25 @@ test('generated app lines carry verification data from the registry', () => {
   const t = api.buildInstaller(['winrar']);
   assert.ok(t.includes("VerifyRegex = '^WinRAR( [0-9.]+)?( \\((32|64)-bit\\))?$'"));
   assert.ok(t.includes("VerifyFiles = @('{PF}\\WinRAR\\WinRAR.exe', '{PF86}\\WinRAR\\WinRAR.exe')"));
-  assert.ok(t.includes('MinFreeMB = 1024'));
+  assert.ok(t.includes('MinFreeMB = 1024; TimeoutMin = 15'));
+});
+
+test('log readers: default is empty; valid SIDs are embedded; anything else is rejected at generation', () => {
+  assert.ok(api.buildInstaller(['vlc']).includes('$LogReaders = @()'));
+  const regPath = require.resolve('../site/js/registry.js');
+  const genPath = require.resolve('../site/js/generator.js');
+  const tplPath = require.resolve('../site/js/template.js');
+  const realReg = require(regPath);
+  function withReaders(list) {
+    const saved = { reg: require.cache[regPath], gen: require.cache[genPath] };
+    delete require.cache[genPath];
+    require.cache[regPath] = Object.assign({}, saved.reg, { exports: Object.assign({}, realReg, { LOG_POLICY: { readerSids: list } }) });
+    try { return require(genPath); } finally { delete require.cache[genPath]; require.cache[regPath] = saved.reg; require.cache[genPath] = saved.gen; }
+  }
+  const ok = withReaders(['S-1-5-21-1-2-3-1100']);
+  assert.ok(ok.buildInstaller(['vlc']).includes("$LogReaders = @('S-1-5-21-1-2-3-1100')"));
+  for (const bad of ["Domain Users", "S-1-5-21-1-2-3-1100'); calc; ('", 'S-1-5']) {
+    const g = withReaders([bad]);
+    assert.throws(() => g.buildInstaller(['vlc']), /Invalid log reader SID/, bad);
+  }
 });

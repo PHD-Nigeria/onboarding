@@ -170,7 +170,9 @@ T('retry: an app that became present between rounds is verified, not reinstalled
   // After the failed install the pre-check on round 2 isn't reached because the post-check
   // found the app: the app is Failed with Retryable true; on retry it must be Already installed.
   assert.equal(r.result('vlc').Status, 'Already installed and verified');
+  assert.equal(r.result('vlc').Reason, 'verified-before-retry');
   assert.equal(r.installCalls('VideoLAN.VLC').length, 1);
+  assert.equal(r.kinds('ask').length, 0, 'state is checked BEFORE a retry is offered, so nothing is offered');
 });
 
 // ---------- WinGet availability and context ----------
@@ -312,15 +314,56 @@ T('concurrency: lock is taken before the log folder is created and released at t
   assert.equal(r.kinds('mutex')[0].data.name, 'Global\\PHDOnboardingInstaller');
 });
 
-T('log folder: protected with the intended SIDs, logs and state subfolders exist', () => {
+T('log folder (decision 1): full logs are NOT readable by Users; only SYSTEM and Administrators', () => {
   const r = run(['google-chrome'], { wingetInstall: { 'Google.Chrome': [ok('google-chrome')] } });
   const p = r.kinds('protect')[0].data;
   assert.equal(p.path, r.dataRoot);
   assert.equal(p.owner, 'S-1-5-32-544');
   assert.deepEqual(p.full.sort(), ['S-1-5-18', 'S-1-5-32-544']);
-  assert.deepEqual(p.readExec, ['S-1-5-32-545']);
+  assert.deepEqual(p.readExec, [], 'no read-only principals by default');
   assert.deepEqual(p.trusted.sort(), ['S-1-5-18', 'S-1-5-32-544']);
   assert.ok(fs.existsSync(path.join(r.dataRoot, 'logs')) && fs.existsSync(path.join(r.dataRoot, 'state')));
+});
+
+T('log folder (decision 1): only the summary folder gives Users read access, set after the root', () => {
+  const r = run(['google-chrome'], { wingetInstall: { 'Google.Chrome': [ok('google-chrome')] } });
+  const prot = r.kinds('protect').map(c => c.data);
+  assert.equal(prot.length, 2);
+  assert.equal(prot[0].path, r.dataRoot);
+  assert.equal(prot[1].path, path.join(r.dataRoot, 'summary'));
+  assert.deepEqual(prot[1].readExec, ['S-1-5-32-545']);
+  assert.deepEqual(prot[1].full.sort(), ['S-1-5-18', 'S-1-5-32-544']);
+  for (const x of prot) assert.equal(x.full.includes('S-1-5-32-545'), false);
+});
+
+T('completion summary: written to the summary folder, sanitised, and the full log and report stay elsewhere', () => {
+  const r = run(['google-chrome', 'vlc'], { identity: { name: 'PHD\\secret.admin', sid: 'S-1-5-21-1-2-3-1001' },
+    wingetInstall: { 'Google.Chrome': [ok('google-chrome')], 'VideoLAN.VLC': [{ code: 1603 }] }, answers: [''] });
+  const dir = path.join(r.dataRoot, 'summary');
+  const files = fs.readdirSync(dir);
+  assert.equal(files.length, 1);
+  assert.match(files[0], /^completion-\d{8}-\d{6}\.json$/);
+  const txt = fs.readFileSync(path.join(dir, files[0]), 'utf8');
+  const j = JSON.parse(txt);
+  assert.equal(j.schemaVersion, 1);
+  assert.equal(j.overall, 'needs-attention');
+  assert.deepEqual(j.apps.map(a => [a.appId, a.status, a.attempts]), [['google-chrome', 'Installed and verified', 1], ['vlc', 'Failed', 1]]);
+  assert.equal(j.installId, r.report.installId);
+  for (const banned of ['TESTPC', 'secret.admin', 'S-1-5-21', 'C:\\', 'winget', '1603', 'Detail', 'PHD_']) {
+    assert.equal(txt.includes(banned), false, 'summary leaked: ' + banned);
+  }
+  assert.deepEqual(fs.readdirSync(path.join(r.dataRoot, 'logs')).filter(f => f.startsWith('completion')), []);
+  assert.match(r.out, /Completion summary \(safe to share\)/);
+  assert.match(r.out, /restricted to administrators/);
+});
+
+T('completion summary: overall is all-verified or blocked as appropriate', () => {
+  let r = run(['google-chrome'], { files: [{ path: APP['google-chrome'].exe, version: '1' }] });
+  let f = fs.readdirSync(path.join(r.dataRoot, 'summary'))[0];
+  assert.equal(JSON.parse(fs.readFileSync(path.join(r.dataRoot, 'summary', f), 'utf8')).overall, 'all-verified');
+  r = run(['google-chrome'], { os: { build: 16000 } });
+  f = fs.readdirSync(path.join(r.dataRoot, 'summary'))[0];
+  assert.equal(JSON.parse(fs.readFileSync(path.join(r.dataRoot, 'summary', f), 'utf8')).overall, 'blocked');
 });
 
 T('log folder: if it cannot be made safe the run aborts with exit 2, installs nothing, releases the lock', () => {
@@ -467,7 +510,7 @@ T('report: schema 2 with identifiers, environment, preflight, results, summary',
   const j = r.report;
   assert.equal(j.schemaVersion, 2);
   assert.match(j.installId, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
-  assert.equal(j.toolVersion, '2.0.0-dev.2b');
+  assert.equal(j.toolVersion, '2.0.0-dev.2b.1');
   assert.equal(j.registryVersion, '1.1.0');
   assert.equal(j.generatedAt, 'not-recorded');
   assert.deepEqual(j.selected, ['google-chrome', 'microsoft-365']);
@@ -498,7 +541,7 @@ T('report: embeds the generation time given to the generator', () => {
 T('log: records start, context, preflight, commands with hex exit codes, outcomes and finish; no secrets', () => {
   const r = run(['google-chrome'], { env: { PHD_CTX: tokenFor('PHD\\ada', 'S-1-5-21-1-2-3-1001') }, identity: { name: 'PHD\\adm.it', sid: 'S-1-5-21-1-2-3-2002' },
     wingetInstall: { 'Google.Chrome': [{ code: 1603 }] }, answers: [''] });
-  assert.match(r.log, /Started\. Install ID [0-9a-f-]{36}\. Tool 2\.0\.0-dev\.2b, registry 1\.1\.0/);
+  assert.match(r.log, /Started\. Install ID [0-9a-f-]{36}\. Tool 2\.0\.0-dev\.2b\.1, registry 1\.1\.0/);
   assert.match(r.log, /Context: mode different-account-elevation; running as PHD\\adm\.it; original user claimed PHD\\ada/);
   assert.match(r.log, /Preflight \[PASS\] windows-build/);
   assert.match(r.log, /winget install --id Google\.Chrome/);
@@ -526,4 +569,93 @@ T('statuses: Ok is true only for the two verified success statuses', () => {
     'Already installed and verified': true, 'Installed and verified': true, 'Requires restart': false,
     'Failed': false, 'Installed but verification failed': false, 'Requires manual intervention': false
   });
+});
+
+// ---------- timeouts (decision 2) ----------
+T('timeouts: limits come from the registry and are passed to every run; installs are never killed', () => {
+  const ids = ['google-chrome', 'vlc', 'winrar', 'anydesk', 'hp-support-assistant'];
+  const plan = {}; for (const id of ids) plan[APP[id].wid] = [ok(id)];
+  const r = run(ids, { wingetInstall: plan });
+  const want = { 'Google.Chrome': 900, 'VideoLAN.VLC': 900, 'RARLab.WinRAR': 900, 'AnyDesk.AnyDesk': 1200, 'HP.SupportAssistant': 1800 };
+  for (const [wid, sec] of Object.entries(want)) {
+    const c = r.installCalls(wid)[0].data;
+    assert.equal(c.timeoutSec, sec, wid);
+    assert.equal(c.kill, false, wid + ' must never be killed');
+  }
+  const q = r.calls.filter(c => c.kind === 'winget' && c.data.args[0] === '--version')[0].data;
+  assert.equal(q.timeoutSec, 60);
+  assert.equal(q.kill, true, 'only the read-only version query may be stopped');
+});
+
+T('timeouts: Office gets 90 minutes and the ODT download 15', () => {
+  const r = run(['microsoft-365'], { wingetInstall: { 'Microsoft.OfficeDeploymentTool': [{ code: 0, effect: { odtPath: ODT } }] }, odtRun: { run: [officeOk] } });
+  assert.equal(r.kinds('odt')[0].data.timeoutSec, 5400);
+  assert.equal(r.installCalls('Microsoft.OfficeDeploymentTool')[0].data.timeoutSec, 900);
+  assert.equal(r.installCalls('Microsoft.OfficeDeploymentTool')[0].data.kill, false);
+});
+
+T('timeouts: installer still running after the grace period is left running, reported for manual follow-up, not retried', () => {
+  const r = run(['winrar'], { wingetInstall: { 'RARLab.WinRAR': [{ timedOut: true }] }, answers: ['y'] });
+  const x = r.result('winrar');
+  assert.equal(x.Status, 'Requires manual intervention');
+  assert.equal(x.Reason, 'timeout-still-running');
+  assert.equal(x.Timeout, 'still-running');
+  assert.equal(x.Retryable, false);
+  assert.equal(x.Ok, false);
+  assert.match(x.Detail, /NOT stopped/);
+  assert.equal(r.kinds('wait').length, 1);
+  assert.equal(r.kinds('wait')[0].data.sec, 120);
+  assert.equal(r.installCalls().length, 1, 'no second install while the first may still be running');
+  assert.equal(r.kinds('ask').length, 0);
+  assert.equal(r.status, 1);
+});
+
+T('timeouts: partial files on disk do not turn a running installer into a success', () => {
+  const r = run(['winrar'], { wingetInstall: { 'RARLab.WinRAR': [{ timedOut: true, effectOnTimeout: ok('winrar').effect }] } });
+  const x = r.result('winrar');
+  assert.equal(x.Status, 'Requires manual intervention');
+  assert.match(x.Detail, /Some of it is already on the computer/);
+  assert.equal(x.Verification.Found, true);
+});
+
+T('timeouts: installer that finishes during the grace period is judged by its real exit code and state', () => {
+  let r = run(['vlc'], { wingetInstall: { 'VideoLAN.VLC': [{ timedOut: true, exitsInGrace: 0, graceEffect: ok('vlc').effect }] } });
+  assert.equal(r.result('vlc').Status, 'Installed and verified');
+  assert.equal(r.result('vlc').Timeout, 'finished-late');
+  r = run(['vlc'], { wingetInstall: { 'VideoLAN.VLC': [{ timedOut: true, exitsInGrace: 1603 }] }, answers: [''] });
+  assert.equal(r.result('vlc').Status, 'Failed');
+  assert.equal(r.result('vlc').Retryable, true);
+  assert.equal(r.result('vlc').ExitCode, 1603);
+  assert.match(r.log, /finished during the grace period with exit code 1603/);
+});
+
+T('timeouts: Office setup still running leaves the configuration in place and is not retried', () => {
+  const r = run(['microsoft-365'], { odtPath: ODT, odtRun: { run: [{ timedOut: true }] }, answers: ['y'] });
+  const x = r.result('microsoft-365');
+  assert.equal(x.Status, 'Requires manual intervention');
+  assert.equal(x.Reason, 'timeout-still-running');
+  assert.equal(r.kinds('odt').length, 1);
+  assert.equal(fs.readdirSync(path.join(r.dataRoot, 'state')).length, 1, 'config kept: setup may still be reading it');
+  assert.equal(r.kinds('ask').length, 0);
+});
+
+T('timeouts: Office setup that finishes late and installs Office is verified', () => {
+  const r = run(['microsoft-365'], { odtPath: ODT, odtRun: { run: [{ timedOut: true, exitsInGrace: 0, graceEffect: { c2r: O365 } }] } });
+  assert.equal(r.result('microsoft-365').Status, 'Installed and verified');
+  assert.equal(r.result('microsoft-365').Timeout, 'finished-late');
+  assert.equal(fs.readdirSync(path.join(r.dataRoot, 'state')).length, 0);
+});
+
+T('timeouts: ODT download still running is left running and reported', () => {
+  const r = run(['microsoft-365'], { wingetInstall: { 'Microsoft.OfficeDeploymentTool': [{ timedOut: true }] } });
+  assert.equal(r.result('microsoft-365').Reason, 'timeout-still-running');
+  assert.equal(r.kinds('odt').length, 0);
+});
+
+T('timeouts: report records the timeout outcome; summary shows only the reason', () => {
+  const r = run(['winrar'], { wingetInstall: { 'RARLab.WinRAR': [{ timedOut: true }] } });
+  assert.equal(r.report.results[0].Timeout, 'still-running');
+  const f = fs.readdirSync(path.join(r.dataRoot, 'summary'))[0];
+  const j = JSON.parse(fs.readFileSync(path.join(r.dataRoot, 'summary', f), 'utf8'));
+  assert.equal(j.apps[0].reason, 'timeout-still-running');
 });

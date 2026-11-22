@@ -11,15 +11,15 @@ $Host.UI.RawUI.WindowTitle = 'PHD Onboarding Tool - Installer'
 
 # ==== 0. Data built into this file (from the trusted registry) ==================
 $Meta = @{
-  ToolVersion     = '2.0.0-dev.2b'
+  ToolVersion     = '2.0.0-dev.2b.1'
   RegistryVersion = '1.1.0'
   BuildChannel    = 'unsigned-development'
   GeneratedAt     = 'not-recorded'
 }
 
 $Apps = @(
-  @{ AppId = 'anydesk'; Name = 'AnyDesk'; Method = 'winget'; WingetId = 'AnyDesk.AnyDesk'; VerifyRegex = '^AnyDesk$'; VerifyFiles = @('{PF86}\AnyDesk\AnyDesk.exe', '{PF}\AnyDesk\AnyDesk.exe'); MinFreeMB = 1024 },
-  @{ AppId = 'hp-support-assistant'; Name = 'HP Support Assistant'; Method = 'winget'; WingetId = 'HP.SupportAssistant'; VerifyRegex = '^HP Support Assistant$'; VerifyFiles = @(); MinFreeMB = 1024 }
+  @{ AppId = 'anydesk'; Name = 'AnyDesk'; Method = 'winget'; WingetId = 'AnyDesk.AnyDesk'; VerifyRegex = '^AnyDesk$'; VerifyFiles = @('{PF86}\AnyDesk\AnyDesk.exe', '{PF}\AnyDesk\AnyDesk.exe'); MinFreeMB = 1024; TimeoutMin = 20 },
+  @{ AppId = 'hp-support-assistant'; Name = 'HP Support Assistant'; Method = 'winget'; WingetId = 'HP.SupportAssistant'; VerifyRegex = '^HP Support Assistant$'; VerifyFiles = @(); MinFreeMB = 1024; TimeoutMin = 30 }
 )
 
 $Office = @{
@@ -37,14 +37,27 @@ $Policy = @{
   MutexName     = 'Global\PHDOnboardingInstaller'
   ReachHosts    = @('cdn.winget.microsoft.com', 'officecdn.microsoft.com')
   OfficeMinFree = 10240
+  GraceSec      = 120    # extra wait after a time limit, before reporting an installer as still running
+  ProbeTimeoutSec = 60   # read-only queries (version, source list) only
+  OdtFetchMin   = 15     # time limit for fetching the Office Deployment Tool
 }
 
 # Folder protection (applied to the log root). SIDs, so names and languages do not matter.
+# Full logs: SYSTEM and Administrators only, plus any reader SIDs the registry names
+# (for example an IT provisioning group). Standard users get NO access to the logs.
+$LogReaders = @()
 $AclSpec = @{
   Owner          = 'S-1-5-32-544'                       # Administrators
   TrustedOwners  = @('S-1-5-32-544', 'S-1-5-18')        # Administrators, SYSTEM
   FullControl    = @('S-1-5-18', 'S-1-5-32-544')        # SYSTEM, Administrators
-  ReadAndExecute = @('S-1-5-32-545')                    # Users
+  ReadAndExecute = @($LogReaders)
+}
+# Sanitised completion summary only: standard users may read it.
+$AclSpecSummary = @{
+  Owner          = 'S-1-5-32-544'
+  TrustedOwners  = @('S-1-5-32-544', 'S-1-5-18')
+  FullControl    = @('S-1-5-18', 'S-1-5-32-544')
+  ReadAndExecute = @('S-1-5-32-545') + @($LogReaders)   # Users + readers
 }
 
 # Statuses
@@ -152,21 +165,59 @@ function Probe-WinGetCandidates {
   @($out | Where-Object { $_ } | Select-Object -Unique)
 }
 
-function Probe-WinGetRun([string]$Path, [string[]]$Arguments, [bool]$Echo) {
-  $lines = @()
+# Reads a file another process is still writing.
+function Probe-ReadShared([string]$Path) {
   try {
-    & $Path @Arguments 2>&1 | ForEach-Object {
-      $ln = [string]$_
-      if ($ln -match '^\s*[-\\|/]?\s*$') { return }
-      $lines += $ln
-      if ($Echo) { Write-Host ('    ' + $ln) }
-    }
-    $code = $LASTEXITCODE
+    $fs = New-Object IO.FileStream($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+    $sr = New-Object IO.StreamReader($fs)
+    try { return $sr.ReadToEnd() } finally { $sr.Dispose() }
+  } catch { return '' }
+}
+
+# Runs a program with a time limit. On timeout the program is NOT terminated unless
+# $KillOnTimeout is set, which only the read-only queries (version, source list) use.
+# A timed-out run returns TimedOut = $true and the live Process for the caller to judge.
+function Probe-WinGetRun([string]$Path, [string[]]$Arguments, [bool]$Echo, [int]$TimeoutSec, [string]$WorkDir, [bool]$KillOnTimeout) {
+  $outF = Join-Path $WorkDir ('run-{0}.out' -f [guid]::NewGuid().ToString('N'))
+  $errF = $outF + '.err'
+  $p = $null
+  try {
+    $p = Start-Process -FilePath $Path -ArgumentList $Arguments -NoNewWindow -PassThru -RedirectStandardOutput $outF -RedirectStandardError $errF
+    $null = $p.Handle
   } catch {
-    $lines += ('Could not start: ' + $_.Exception.Message)
-    $code = -1
+    return [pscustomobject]@{ ExitCode = -1; Output = ('Could not start: ' + $_.Exception.Message); TimedOut = $false; Process = $null }
   }
-  [pscustomobject]@{ ExitCode = $code; Output = ($lines -join "`n") }
+  $shown = 0
+  $deadline = (Get-Date).AddSeconds($TimeoutSec)
+  $lines = @()
+  while ($true) {
+    $done = $p.HasExited
+    $text = (Probe-ReadShared $outF) + "`n" + (Probe-ReadShared $errF)
+    $lines = @($text -split "`r?`n" | Where-Object { $_ -notmatch '^\s*[-\\|/]?\s*$' })
+    if ($Echo) {
+      while ($shown -lt $lines.Count) { Write-Host ('    ' + $lines[$shown]); $shown++ }
+    }
+    if ($done) { break }
+    if ((Get-Date) -gt $deadline) { break }
+    Start-Sleep -Milliseconds 500
+  }
+  $timedOut = -not $p.HasExited
+  if ($timedOut -and $KillOnTimeout) {
+    try { $p.Kill() } catch { }
+    [void]$p.WaitForExit(5000)
+  }
+  if ($p.HasExited) {
+    Remove-Item -LiteralPath $outF, $errF -ErrorAction SilentlyContinue
+    return [pscustomobject]@{ ExitCode = [int]$p.ExitCode; Output = ($lines -join "`n"); TimedOut = $timedOut; Process = $null }
+  }
+  [pscustomobject]@{ ExitCode = $null; Output = ($lines -join "`n"); TimedOut = $true; Process = $p }
+}
+
+function Probe-WaitProcess($Proc, [int]$Sec) {
+  $exited = $Proc.WaitForExit($Sec * 1000)
+  $code = $null
+  if ($exited) { $code = [int]$Proc.ExitCode }
+  [pscustomobject]@{ Exited = $exited; ExitCode = $code }
 }
 
 # $null if the file is missing, otherwise its version text ('unknown' if none).
@@ -215,9 +266,13 @@ function Probe-FindOdt {
   return $null
 }
 
-function Probe-RunOdt([string]$Setup, [string]$ConfigPath) {
-  $p = Start-Process -FilePath $Setup -ArgumentList ('/configure "' + $ConfigPath + '"') -Wait -PassThru
-  [int]$p.ExitCode
+function Probe-RunOdt([string]$Setup, [string]$ConfigPath, [int]$TimeoutSec) {
+  $p = Start-Process -FilePath $Setup -ArgumentList ('/configure "' + $ConfigPath + '"') -PassThru
+  $null = $p.Handle
+  if ($p.WaitForExit($TimeoutSec * 1000)) {
+    return [pscustomobject]@{ ExitCode = [int]$p.ExitCode; TimedOut = $false; Process = $null }
+  }
+  [pscustomobject]@{ ExitCode = $null; TimedOut = $true; Process = $p }
 }
 
 # Creates (if needed) and locks down the log root. Throws when it cannot be made safe.
@@ -289,6 +344,7 @@ function Probe-Pause {
 # ==== 2. Logic ===================================================================
 
 $script:LogFile = $null
+$script:StateDir = $null
 
 function Write-Log([string]$Message) {
   if (-not $script:LogFile) { return }
@@ -355,7 +411,7 @@ function Get-RunContext {
 function Resolve-WinGet {
   $tried = @()
   foreach ($p in @(Probe-WinGetCandidates)) {
-    $r = Probe-WinGetRun $p @('--version') $false
+    $r = Probe-WinGetRun $p @('--version') $false $Policy.ProbeTimeoutSec $script:StateDir $true
     $ver = ([string]$r.Output).Trim()
     $note = 'exit ' + $r.ExitCode
     if ($r.ExitCode -eq 0 -and $ver -match '^v?\d+\.\d+') {
@@ -426,6 +482,7 @@ function New-Result($App) {
     Retryable = $false; ExitCode = $null; Attempts = 0
     Verification = $null; VersionBefore = $null; VersionAfter = $null
     RestartRequired = $false
+    Timeout = $null
     StartedAt = ''; FinishedAt = ''; DurationSeconds = 0
     History = @()
   }
@@ -438,6 +495,22 @@ function Set-Outcome($R, [string]$Status, [string]$Reason, [string]$Detail, [boo
   $R.Retryable = $Retryable
   $R.Ok = ($Status -eq $Stat.Installed -or $Status -eq $Stat.Already)
   $R
+}
+
+# After a time limit the installer is NOT terminated (it may be finishing a real
+# operation). Wait a grace period, then report either its late exit code or that it
+# is still running. Callers must then look at the real installation state.
+function Complete-TimedRun($Run, [string]$What) {
+  if (-not $Run.TimedOut) { return $Run }
+  Write-Log ('{0} passed its time limit. It is NOT being terminated. Waiting up to {1} seconds more.' -f $What, $Policy.GraceSec)
+  Write-Host ('  {0} is taking longer than its time limit. Not stopping it. Waiting a little longer...' -f $What) -ForegroundColor Yellow
+  $w = Probe-WaitProcess $Run.Process $Policy.GraceSec
+  if ($w.Exited) {
+    Write-Log ('{0} finished during the grace period with exit code {1}.' -f $What, (Format-Code $w.ExitCode))
+    return [pscustomobject]@{ ExitCode = $w.ExitCode; Output = $Run.Output; TimedOut = $true; StillRunning = $false; LateFinish = $true; Process = $null }
+  }
+  Write-Log ('{0} is still running after the grace period. Left running.' -f $What)
+  [pscustomobject]@{ ExitCode = $null; Output = $Run.Output; TimedOut = $true; StillRunning = $true; LateFinish = $false; Process = $Run.Process }
 }
 
 function Format-Code($Code) {
@@ -469,15 +542,23 @@ function Install-WinGetApp($App, $Wg, $R) {
 
   $wgArgs = @('install', '--id', $App.WingetId, '--exact', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
   Write-Log ('winget install --id {0} --exact --silent ...' -f $App.WingetId)
-  $run = Probe-WinGetRun $Wg.Path $wgArgs $true
+  $run = Probe-WinGetRun $Wg.Path $wgArgs $true ([int]$App.TimeoutMin * 60) $script:StateDir $false
+  $run = Complete-TimedRun $run ('winget install ' + $App.WingetId)
   $code = $run.ExitCode
   $R.ExitCode = $code
+  if ($run.TimedOut) { $R.Timeout = $(if ($run.StillRunning) { 'still-running' } else { 'finished-late' }) }
   Write-Log ('winget exit code ' + (Format-Code $code))
   if ($run.Output) { Write-Log ("winget output:`r`n" + $run.Output) }
 
   $after = Test-AppVerified $App
   $R.Verification = $after
   $R.VersionAfter = $after.Version
+
+  if ($run.StillRunning) {
+    $seen = 'The application was not found yet.'
+    if ($after.Found) { $seen = 'Some of it is already on the computer (' + $after.Strength + '), but the install has not finished.' }
+    return (Set-Outcome $R $Stat.Manual 'timeout-still-running' ('The installer is still running after {0} minutes plus a grace period. It was NOT stopped. {1} Let it finish (check Task Manager), then run this file again; it will verify first and install only what is missing.' -f $App.TimeoutMin, $seen) $false)
+  }
 
   if ($code -eq 0) {
     if ($after.Found) { return (Set-Outcome $R $Stat.Installed 'installed' ('Verified (' + $after.Strength + ').') $false) }
@@ -531,8 +612,13 @@ function Install-OfficeApp($App, $Wg, $R, $Os, $StateDir, [string]$Stamp) {
       return (Set-Outcome $R $Stat.Skipped 'winget-unavailable' ('The Office Deployment Tool is not on this computer and WinGet is needed to get it. ' + $WinGetRemedy) $true)
     }
     Write-Host '  Getting the Office Deployment Tool from WinGet...'
-    $odt = Probe-WinGetRun $Wg.Path @('install', '--id', 'Microsoft.OfficeDeploymentTool', '--exact', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity') $true
+    $odt = Probe-WinGetRun $Wg.Path @('install', '--id', 'Microsoft.OfficeDeploymentTool', '--exact', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity') $true ([int]$Policy.OdtFetchMin * 60) $script:StateDir $false
+    $odt = Complete-TimedRun $odt 'Office Deployment Tool download'
     Write-Log ('ODT winget exit code ' + (Format-Code $odt.ExitCode))
+    if ($odt.StillRunning) {
+      $R.Timeout = 'still-running'
+      return (Set-Outcome $R $Stat.Manual 'timeout-still-running' 'Fetching the Office Deployment Tool is still running after its time limit. It was NOT stopped. Let it finish, then run this file again.' $false)
+    }
     $setup = Probe-FindOdt
     if (-not $setup) {
       $R.ExitCode = $odt.ExitCode
@@ -556,8 +642,18 @@ function Install-OfficeApp($App, $Wg, $R, $Os, $StateDir, [string]$Stamp) {
   [IO.File]::WriteAllText($cfg, ($lines -join "`r`n"), [Text.Encoding]::ASCII)
   Write-Log ('Office configuration written to ' + $cfg)
   Write-Host '  Installing Microsoft 365 Apps. This downloads a lot of data and can take a while.'
-  $code = Probe-RunOdt $setup $cfg
+  $orun = Probe-RunOdt $setup $cfg ([int]$App.TimeoutMin * 60)
+  $orun = Complete-TimedRun $orun 'Office setup'
+  if ($orun.StillRunning) {
+    # Leave the configuration file in place: the running setup may still be using it.
+    $R.Timeout = 'still-running'
+    $now = Get-OfficeState
+    $R.Verification = [pscustomobject]@{ Found = ($now.State -eq 'Target'); Strength = 'click-to-run'; Version = $now.Version; Detail = $now.Detail }
+    return (Set-Outcome $R $Stat.Manual 'timeout-still-running' ('Office setup is still running after {0} minutes plus a grace period. It was NOT stopped. Let it finish (it can take a long time on a slow network), then run this file again; it will verify first.' -f $App.TimeoutMin) $false)
+  }
+  if ($orun.TimedOut) { $R.Timeout = 'finished-late' }
   Remove-Item -LiteralPath $cfg -ErrorAction SilentlyContinue
+  $code = $orun.ExitCode
   $R.ExitCode = $code
   Write-Log ('Office setup exit code ' + (Format-Code $code))
 
@@ -589,6 +685,27 @@ function Invoke-AppFlow($App, $Wg, $Os, $StateDir, [string]$Stamp, $R) {
   $R.FinishedAt = IsoNow
   $R.DurationSeconds = [int][math]::Round(((Get-Date) - $t0).TotalSeconds)
   $R.History = @($R.History) + @($R.Status)
+  $R
+}
+
+# Before offering a retry, look at the machine again. An app that is now present
+# (for example an installer that finished late) is verified, not retried.
+function Update-StateBeforeRetry($App, $R) {
+  if ($App.Method -eq 'office') {
+    $st = Get-OfficeState
+    if ($st.State -eq 'Target') {
+      $R.Verification = [pscustomobject]@{ Found = $true; Strength = 'click-to-run'; Version = $st.Version; Detail = $st.Detail }
+      $R.VersionAfter = $st.Version
+      return (Set-Outcome $R $Stat.Already 'verified-before-retry' ('Found before retrying: ' + $st.Detail) $false)
+    }
+    return $R
+  }
+  $v = Test-AppVerified $App
+  if ($v.Found) {
+    $R.Verification = $v
+    $R.VersionAfter = $v.Version
+    return (Set-Outcome $R $Stat.Already 'verified-before-retry' ('Found before retrying (' + $v.Strength + '). Nothing more to install.') $false)
+  }
   $R
 }
 
@@ -625,7 +742,7 @@ function Invoke-Preflight($Ctx, $Os, $Wg, $Apps) {
 
   if ($Wg.Available) {
     $checks += New-Check 'winget' 'pass' ('WinGet {0} is usable in this context.' -f $Wg.Version)
-    $src = Probe-WinGetRun $Wg.Path @('source', 'list') $false
+    $src = Probe-WinGetRun $Wg.Path @('source', 'list') $false $Policy.ProbeTimeoutSec $script:StateDir $true
     if ($src.ExitCode -eq 0 -and $src.Output -match '(?im)^\s*winget\b') {
       $checks += New-Check 'winget-source' 'pass' 'The winget source is configured.'
     } else {
@@ -711,6 +828,25 @@ function New-Report($InstallId, $Ctx, $Os, $Wg, $Pre, $Results, [string]$Started
   }
 }
 
+# Sanitised completion summary: safe for standard users to read. No computer name,
+# user names, paths, command output or free text from the installers.
+function New-Summary($InstallId, $Results, [string]$Finished, [bool]$Blocked) {
+  $overall = 'all-verified'
+  if ($Blocked) { $overall = 'blocked' }
+  elseif (@($Results | Where-Object { -not $_.Ok }).Count -gt 0) { $overall = 'needs-attention' }
+  [ordered]@{
+    schemaVersion = 1
+    installId = $InstallId
+    toolVersion = $Meta.ToolVersion
+    registryVersion = $Meta.RegistryVersion
+    buildChannel = $Meta.BuildChannel
+    completedAt = $Finished
+    overall = $overall
+    restartRequired = [bool](@($Results | Where-Object { $_.RestartRequired }).Count -gt 0)
+    apps = @($Results | ForEach-Object { [ordered]@{ appId = $_.AppId; name = $_.Name; status = $_.Status; reason = $_.Reason; attempts = $_.Attempts } })
+  }
+}
+
 function Get-ExitCode($Results) {
   if (@($Results | Where-Object { -not $_.Ok }).Count -eq 0) { return 0 }
   return 1
@@ -758,6 +894,7 @@ function Invoke-PhdMain {
       Probe-ProtectDirectory $root $AclSpec
       Probe-EnsureSubdir (Join-Path $root 'logs')
       Probe-EnsureSubdir (Join-Path $root 'state')
+      Probe-ProtectDirectory (Join-Path $root 'summary') $AclSpecSummary
     } catch {
       Write-Host ('Could not prepare a safe log folder: ' + $_.Exception.Message) -ForegroundColor Red
       Write-Host 'Nothing was installed.'
@@ -766,10 +903,12 @@ function Invoke-PhdMain {
     }
     $logDir = Join-Path $root 'logs'
     $stateDir = Join-Path $root 'state'
+    $script:StateDir = $stateDir
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
     $installId = [guid]::NewGuid().ToString()
     $script:LogFile = Join-Path $logDir ('install-{0}.log' -f $stamp)
     $reportFile = Join-Path $logDir ('report-{0}.json' -f $stamp)
+    $summaryFile = Join-Path (Join-Path $root 'summary') ('completion-{0}.json' -f $stamp)
     $started = IsoNow
     $t0 = Get-Date
 
@@ -838,6 +977,9 @@ function Invoke-PhdMain {
           Write-Host ('  {0}' -f $r.Status) -ForegroundColor $col
           Write-Host ''
         }
+        foreach ($a in @($Apps | Where-Object { $byId[$_.AppId].Retryable -and -not $byId[$_.AppId].Ok })) {
+          $byId[$a.AppId] = Update-StateBeforeRetry $a $byId[$a.AppId]
+        }
         $retry = @($Apps | Where-Object { $byId[$_.AppId].Retryable -and -not $byId[$_.AppId].Ok })
         $pending = @()
         if ($retry.Count -gt 0 -and $rounds -lt $Policy.MaxRounds) {
@@ -881,6 +1023,16 @@ function Invoke-PhdMain {
       Write-Host ('Could not write the report: ' + $_.Exception.Message) -ForegroundColor Yellow
       Write-Log ('Report error: ' + $_.Exception.Message)
     }
+    try {
+      $sum = New-Summary $installId $results $finished ([bool]$pre.Blocked)
+      [IO.File]::WriteAllText($summaryFile, (ConvertTo-Json -InputObject $sum -Depth 5), (New-Object Text.UTF8Encoding($false)))
+      Write-Host ('Completion summary (safe to share): {0}' -f $summaryFile)
+      Write-Log ('Summary written: ' + $summaryFile)
+    } catch {
+      Write-Host ('Could not write the completion summary: ' + $_.Exception.Message) -ForegroundColor Yellow
+      Write-Log ('Summary error: ' + $_.Exception.Message)
+    }
+    Write-Host 'Full logs and the detailed report are restricted to administrators.'
     Write-Log ('Finished. Needing attention: ' + $bad)
     Probe-Pause
     if ($pre.Blocked) { return 2 }

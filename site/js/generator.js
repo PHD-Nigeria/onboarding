@@ -31,6 +31,8 @@
   }
 
   var META = registry.META;
+  var LOG_POLICY = registry.LOG_POLICY;
+  var SID_RE = /^S-1-\d+(-\d+){1,14}$/;
   var ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 
   function appLine(a) {
@@ -41,6 +43,9 @@
       parts.push('VerifyFiles = @(' + a.verify.files.map(psQuote).join(', ') + ')');
     }
     parts.push('MinFreeMB = ' + Number(a.minFreeMB));
+    var tm = Number(a.timeoutMinutes);
+    if (!(tm >= 1 && tm <= 240 && Math.floor(tm) === tm)) { throw new Error('Invalid timeoutMinutes for ' + a.id); }
+    parts.push('TimeoutMin = ' + tm);
     return '  @{ ' + parts.join('; ') + ' }';
   }
 
@@ -57,9 +62,14 @@
       generatedAt = opts.generatedAt;
     }
     var appLines = apps.map(appLine).join(',\r\n');
+    var readers = LOG_POLICY.readerSids.map(function (sid) {
+      if (typeof sid !== 'string' || !SID_RE.test(sid)) { throw new Error('Invalid log reader SID.'); }
+      return psQuote(sid);
+    }).join(', ');
 
     var body = template.ENGINE
       .replace('/*APPS*/', function () { return appLines; })
+      .replace('/*LOG_READERS*/', function () { return readers; })
       .replace('/*TOOL_VERSION*/', function () { return psQuote(META.toolVersion); })
       .replace('/*REGISTRY_VERSION*/', function () { return psQuote(META.registryVersion); })
       .replace('/*BUILD_CHANNEL*/', function () { return psQuote(META.buildChannel); })

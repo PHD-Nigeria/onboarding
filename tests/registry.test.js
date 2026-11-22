@@ -65,3 +65,18 @@ test('registry 1.1: META present, every WinGet app has verify rules and a disk t
     }
   }
 });
+
+test('registry: decision 2 timeouts are exactly the approved limits and positive integers', () => {
+  const reg = require('../site/js/registry.js');
+  const want = { 'google-chrome': 15, vlc: 15, winrar: 15, anydesk: 20, 'hp-support-assistant': 30, 'microsoft-365': 90 };
+  for (const a of reg.REGISTRY) {
+    assert.equal(a.timeoutMinutes, want[a.id], a.id);
+    assert.ok(Number.isInteger(a.timeoutMinutes) && a.timeoutMinutes >= 1 && a.timeoutMinutes <= 240);
+  }
+});
+
+test('registry: decision 1 log policy exists, is frozen, and names no readers by default', () => {
+  const reg = require('../site/js/registry.js');
+  assert.deepEqual(reg.LOG_POLICY.readerSids, []);
+  assert.equal(Object.isFrozen(reg.LOG_POLICY) && Object.isFrozen(reg.LOG_POLICY.readerSids), true);
+});
