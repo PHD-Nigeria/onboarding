@@ -2,6 +2,8 @@
 
 **Status: DESIGN ONLY.** 2026-11-22, after the final design readiness review. Nothing has been implemented, tested on Windows, uploaded, signed, pushed, merged or deployed, and no real-device or tenant check has been run. "Evidence required" lists what must exist before an item closes; **no item closes without it.**
 
+**Approval tracking superseded by `PHD-3.0-OWNER-APPROVAL-REGISTER.md` (2026-11-22), which holds every decision with state, evidence, role, dependencies, financial implication and what it blocks. Nothing in it is marked approved. Phase 0 authorisation: `PHD-3.0-PHASE-0-AUTHORISATION-CHECKLIST.md`.**
+
 ## 1. Gates
 
 | Gate | Meaning | Who decides |
@@ -61,7 +63,7 @@ Requirement: a standard user must not be able to replace privileged helper compo
 | OD-28 | Name the **Release Verifier** role and the independent channel that carries the **IT Verification Record** (hash, size, version, signer thumbprint, date, verifier) | A named verifier different from the release manager; the record sent through PHD's existing IT messaging or a signed IT notice, never through the portal or the library | Written role assignment; one rehearsal showing the record reaches the person placing the file | Owner |
 | OD-29 | **Authenticode certificate lifetime and timestamping** (validity period; whether to use a free public timestamp service, which is an external dependency) | Decide after the Windows evidence; a signature without a timestamp stops validating when the certificate expires | Written decision; the timestamp service's terms checked | Owner, IT administrator |
 | OD-30 | **Test-environment source and licence** for Windows 11, Windows 10 and the managed-like machine | Existing licensed spare devices or existing Hyper-V hosts; buy nothing | List of machines with licence source | PHD IT administrator |
-| OD-31 | **Authorise the Phase 0 test artifacts**: the stand-in executable X0 and the offline verification step used by the Release Verifier | Authorise as Phase 0 only; they are not the product | Written authorisation | Owner |
+| OD-31 | **Authorise the Phase 0 test artifacts**: the stand-in executable X0, the offline release-verification test, a non-production signed catalogue and the controlled Windows security tests (scope defined in the owner approval register 6.4) | Authorise only these; none is the product; no production installer or application installation | Written authorisation (Phase 0 checklist) | Owner |
 | OD-32 | **Retention** of Microsoft 365 audit data, test evidence and verification records | Set before testing; the DPO is consulted | Written retention periods | DPO, Owner |
 
 ## 4. Earlier decisions (1 to 21), unchanged by this review except where noted

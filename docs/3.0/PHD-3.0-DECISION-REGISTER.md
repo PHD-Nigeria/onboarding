@@ -4,6 +4,8 @@
 
 **Status: DESIGN ONLY.** Updated 2026-11-22 after the Amendment A2 decision resolution. Nothing is implemented, pushed, merged, deployed or purchased. Detail lives in `PHD-3.0-RELEASE-ARCHITECTURE.md` and `PHD-3.0-ARCHITECTURE-DECISIONS.md`.
 
+**Approval tracking superseded by `PHD-3.0-OWNER-APPROVAL-REGISTER.md` (2026-11-22), which holds every decision with state, evidence, role, dependencies, financial implication and what it blocks. Nothing in it is marked approved. Phase 0 authorisation: `PHD-3.0-PHASE-0-AUTHORISATION-CHECKLIST.md`.**
+
 **How to read the status column.** *Provisional* means I recorded your direction as the design; it becomes final when you confirm it after the blockers are cleared. *Open* means still waiting for you. Nothing below is marked approved on your behalf.
 
 ## 1. Decisions 22 to 25 (this round)

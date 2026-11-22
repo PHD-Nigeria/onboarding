@@ -2,6 +2,8 @@
 
 **Status: DESIGN AND VALIDATION PLANNING ONLY.** 2026-11-22, based on commit `30a192a` on `design/phd-installer-3.0`. Nothing was implemented, built, signed, uploaded, tested on Windows, purchased, pushed, merged or deployed. Phase 2B code, the CMD generator, the registry and the Netlify configuration are unchanged.
 
+**Approval tracking superseded by `PHD-3.0-OWNER-APPROVAL-REGISTER.md` (2026-11-22), which holds every decision with state, evidence, role, dependencies, financial implication and what it blocks. Nothing in it is marked approved. Phase 0 authorisation: `PHD-3.0-PHASE-0-AUTHORISATION-CHECKLIST.md`.**
+
 ## 1. Recommendation (detail in section 9)
 
 | Gate | Recommendation |

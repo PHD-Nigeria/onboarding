@@ -10,7 +10,7 @@
 4. **Do not change a state to see another state.** Smart App Control reports one of its modes on a given installation. Test the states that naturally exist on your test machines; do not toggle it. If you need a different state, use a different machine or a clean image where that state naturally occurs. (I could not verify from Microsoft's page whether Smart App Control can be re-enabled after it is off; do not assume it can.)
 5. **No test is passed without evidence.** Each test needs the evidence listed. An undocumented test is NOT RUN.
 6. **Harmless files only.** Use the stand-in test executable below, never malware or the EICAR file.
-7. **Nothing here authorises implementation.** The stand-in test executable and the verification step do not exist yet; building them is Phase 0 work that needs your authorisation (open decision OD-31).
+7. **Nothing here authorises implementation.** The stand-in test executable, the offline verification test and the non-production signed catalogue do not exist yet; building them is Phase 0 work that needs your authorisation (OD-31, scope in the owner approval register 6.4, authorisation through `PHD-3.0-PHASE-0-AUTHORISATION-CHECKLIST.md`). Do not run any test executable that has not been authorised and recorded there.
 
 ## 1. Test environment
 
