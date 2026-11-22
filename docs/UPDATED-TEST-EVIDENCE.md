@@ -1,16 +1,16 @@
-# Phase 2B Test Evidence
+# Updated Test Evidence (Phase 2B after the owner review rounds)
 
 **Read this first.** Every test below ran on **Linux**, with **PowerShell 7.4.6**, **Node 22**, and **jsdom 31.0.1** as a simulated browser. None ran on Windows or on Windows PowerShell 5.1. Tests marked `MOCKED` replace every function that touches Windows (`Probe-*`) with a fake. A pass proves the installer's *decision logic*. It does **not** prove that UAC, WinGet, the registry, file ACLs, Office or the mutex behave this way on a real laptop. Real-device validation has not been done; see `docs/REAL-DEVICE-TEST-PLAN.md`.
 
-## Result (build 2.0.0-dev.2b.1, after the owner review round)
+## Result (build 2.0.0-dev.2b.1, after the owner review rounds and the design-rule tests)
 
 | Run | Tests | Pass | Fail | Skipped |
 |---|---|---|---|---|
-| `npm test` with PowerShell 7 | 127 | 127 | 0 | 0 |
-| `npm test` with PowerShell **not** available | 127 | 51 | 0 | **76** (reported as skipped, not passed) |
-| Engine mutation check (`node tools/mutation-check.js`) | 25 mutations | **25 caught** | 0 survived | - |
+| `npm test` with PowerShell 7 | 145 | 145 | 0 | 0 |
+| `npm test` with PowerShell **not** available | 145 | 69 | 0 | **76** (reported as skipped, not passed) |
+| Engine mutation check (re-run this round) | 25 mutations | **25 caught** | 0 survived | - |
 
-Phase 2A ended at 60 tests; the 2B milestone at 112; the review round adds 15 (timeouts, restricted logs, sanitised summary, log-reader SIDs, registry and generator checks).
+Phase 2A ended at 60 tests; the 2B milestone at 112; the owner review round added 15 (timeouts, restricted logs, sanitised summary, log-reader SIDs, registry and generator checks) for 127; the design-rule round adds 18 (profile validation, registry integrity, signing-design assumptions) for **145**. No existing test changed, no golden hash changed, and `installer/` and `site/` were not modified by the design-rule round.
 
 Mutation run note: the full run caught 23 of 25. One survivor was a weak test (the sanitised-summary check could not see a leaked host name); it now asserts an exact allow-list of keys and the mutation is caught. One mutation pattern had become ambiguous and was corrected. Those two were then re-run and caught. Honest accounting: the fix to the test came **after** the mutation exposed the gap.
 
@@ -21,6 +21,7 @@ Mutation run note: the full run caught 23 of 25. One survivor was a weak test (t
 | `installer-2b.test.js` (53) | MOCKED scenarios | Statuses and verification; D5 (no `winget install` for a verified app); D4 (Office never changed); retry rules and limits; no usable WinGet; WinGet fallback across candidates; elevation request and token; declined UAC; elevation-loop guard; the three context modes; forged token is harmless; mutex ordering and refusal; log-folder protection call and abort; preflight pass/warn/fail; low disk; report schema 2; log contents; exit codes |
 | `concurrency-and-units.test.js` (2) | MOCKED logic + **real probe code** | Token and mode functions (19 checks). The installer's own `Probe-AcquireMutex` run by two real processes: second is refused, succeeds after release, abandoned lock is reusable. **Linux .NET, not Windows** |
 | `generator.test.js`, `registry.test.js`, `ui.test.js` | Pure JavaScript / jsdom | Registry 1.1 fields, anchored detection patterns, strict `generatedAt`, generated app lines, golden output, the page embeds a real download timestamp |
+| `design-rules.test.js` (18) | Design-rule, text-level | Profile rules P1 to P6 against `docs/design/profiles.example.json` with hostile negative cases; every profile expansion is a valid selection for the unchanged generator (P7); no package or name of any pending candidate exists in shipped code; registry integrity (only `winget`/`office`, `wingetId` rules); signing assumptions that can be checked as text: engine and starter contain no code-download mechanism, the engine never runs text with `Invoke-Expression`, the selection is the only varying part of a build, the starter is identical for every selection and short, hostile selection IDs are rejected by lookup, ASCII and CRLF output, engine within the ~200 KB budget, byte-identical rebuilds. **The profile validator exists only in the test file. It is not shipped and is not Phase 2C implementation. Signing verification itself is untested because it is not built** |
 | `tools.test.js` (3) | Static | The two real-device diagnostic scripts are ASCII, parse, and contain no install/remove/registry-write commands. **Not run on Windows** |
 | `powershell.test.js`, `structure.test.js`, `static.test.js` | Parse / structure | Generated installers parse; template in sync; publish folder contents |
 

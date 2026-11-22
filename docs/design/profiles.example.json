@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "note": "DESIGN EXAMPLE ONLY. Not read by the installer, the generator or the page. Phase 2C implementation has not started. apps = IDs already approved in registry 1.1; wantedPending = catalogue slugs awaiting approval (no package IDs exist or are recorded).",
+  "restrictedAllowedIn": { "anydesk": ["it-support"] },
+  "profiles": [
+    { "id": "standard-employee", "name": "Standard Employee",
+      "apps": ["google-chrome", "microsoft-365", "vlc", "winrar"],
+      "wantedPending": ["adobe-acrobat-reader", "microsoft-teams", "microsoft-onedrive"] },
+    { "id": "management", "name": "Management", "extends": "standard-employee",
+      "apps": [], "wantedPending": [] },
+    { "id": "it-support", "name": "IT Support", "extends": "standard-employee",
+      "apps": ["anydesk", "hp-support-assistant"],
+      "wantedPending": ["notepad-plus-plus", "visual-studio-code", "microsoft-powertoys", "7-zip"] },
+    { "id": "finance", "name": "Finance", "extends": "standard-employee",
+      "apps": [], "wantedPending": ["power-bi-desktop"] },
+    { "id": "operations", "name": "Operations", "extends": "standard-employee",
+      "apps": [], "wantedPending": [] }
+  ]
+}

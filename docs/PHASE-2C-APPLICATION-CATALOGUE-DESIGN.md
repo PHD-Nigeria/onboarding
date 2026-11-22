@@ -24,6 +24,7 @@ Only fields that a rule or the UI needs. Everything else stays out.
 | `scope` | `machine` or `user`. Recorded and checked against verification. Today everything is machine-wide (ADR-B10 is still open) |
 | `arch` | Allowed architectures (`x64`). Preflight skips with a reason |
 | `verify` | Existing shape. Plus `type` so each app names its check (`file-version`, `uninstall-entry`, `c2r`) |
+| `version` | Version information, informational only (D5: no upgrades). `policy`: `latest-from-source` (what WinGet offers) or `pinned` (exact version, only with a recorded reason); `minimum` (optional, used by verification); `observed` (version seen during approval testing, with date) |
 | `restart` | `never`, `maybe`, `required`. Improves status wording; informational |
 | `security` | `standard`, `elevated-risk`, `restricted`. `restricted` apps (for example remote-access tools) need an extra approval note and show a warning on the page |
 | `minFreeMB`, `timeoutMinutes` | Existing (decision 2) |
@@ -43,56 +44,46 @@ Only fields that a rule or the UI needs. Everything else stays out.
 
 ## 3. Department profiles
 
-A profile is a named list of catalogue IDs that pre-ticks the page. It is a convenience, never an authority.
+Moved to its own document: **`DEPARTMENT-PROFILE-DESIGN.md`** (profile schema, the five starting profiles, mapping rules, validation rules, the information I need from PHD). The rule that matters here: **a profile lists IDs only and can never bypass approval**; only `approved` entries expand into a build.
 
-Rules:
-- A profile lists IDs only. At build time it expands to its **approved** members. Pending members appear as "not available yet" and are never included, so **a profile cannot override approval**.
-- The admin picks a profile, sees the expanded list, can add or remove approved apps, reviews, then generates.
-- The profile name that reaches the installer is a label copied from the registry; it is not free text.
-- A profile can `extend` one other profile (single level, no cycles, validated).
-- Profiles change only by reviewed commit, like apps.
-- The report already has a `profile` field (null today) ready for the label.
+## 4. Application verification checklist (ten candidates, all PENDING)
 
-### 3.1 Starting profiles and mapping to the six approved applications
+**None of these applications is approved or added.** No package ID is recorded anywhere in this project for them, because none has been verified. An ID enters the registry only after real `winget show --id <ID> --exact` output from a test machine exists. "To confirm" below means I have not verified it.
 
-Using only the six applications that exist today:
+### 4.1 Checklist applied to every candidate (record the answer and evidence for each)
 
-| Profile | Purpose | Approved members today | Waiting for approval (design only, no IDs) |
-|---|---|---|---|
-| Standard Employee | Default laptop | Google Chrome, Microsoft 365 Apps, VLC Media Player, WinRAR | PDF reader, an alternative archive tool, collaboration client |
-| Management | Standard plus remote-support convenience | Standard Employee set | Collaboration client, cloud-file sync client |
-| IT Support | Technician laptop | Standard Employee set plus AnyDesk and HP Support Assistant | Editors and developer utilities |
-| Finance | Standard plus analytics | Standard Employee set | Analytics desktop client (only where licensed and approved) |
-| Operations | Standard only | Standard Employee set | none |
-
-AnyDesk is `security: restricted`. It is **not** in Standard Employee, Management, Finance or Operations in the table above. Its inclusion in a profile other than IT Support needs your explicit decision, and the install must be checked not to enable unattended access (an open verification item from the Phase 1 assessment).
-
-### 3.2 Department-to-profile mapping (needs PHD input)
-
-I do not know PHD's department list or which software each department is licensed for, and I will not guess. The table to complete:
-
-| PHD department | Profile | Extra approved apps | Licence or policy owner | Confirmed by |
-|---|---|---|---|---|
-| (to be supplied) | | | | |
-
-Questions for you: the department list; which departments get a non-standard profile; who owns licensing for each non-standard application; whether profiles are per department or per role.
-
-## 4. Candidate applications (all PENDING, none approved, none added)
-
-Taken from the Phase 1 assessment. **No package ID is recorded here, because none has been verified.** An ID enters the registry only after real `winget show --id <ID> --exact` output exists on a test machine.
-
-| Candidate | Route to determine | Open questions before approval |
+| # | Check | Evidence kept in `docs/approvals/<app-id>/` |
 |---|---|---|
-| Microsoft Teams | WinGet, or Microsoft's official bootstrapper | Which Teams product; machine-wide versus per-user behaviour; tenant policy |
-| Adobe Acrobat Reader | WinGet candidate | Exact package and variant; machine scope |
-| 7-Zip | WinGet candidate | Exact package; publisher; x64 |
-| Microsoft OneDrive | WinGet or OS component | Often present already; per-machine versus per-user; Known Folder Move policy |
-| Microsoft PowerToys | WinGet candidate | Scope |
-| Power BI Desktop | WinGet or Store | Source; licensing; Finance approval |
-| Notepad++ | WinGet candidate | Exact package; publisher |
-| Visual Studio Code | WinGet candidate | System versus user installer |
-| FortiClient VPN | No verified WinGet route | Controlled MSI/EXE (D3), source, signature, VPN policy. Do not configure |
-| Cisco Secure Client | No verified WinGet route | Controlled MSI, licensed distribution, security approval. Do not configure |
+| C1 | Vendor identified; official download or catalogue page recorded | `publisher-check.md` |
+| C2 | Install route chosen: WinGet, Office handler, or a D3-controlled MSI/EXE (blocked today) | `decision.md` |
+| C3 | Exact package identifier read from real `winget search`/`winget show --exact` output (never typed from memory) | `winget-show.txt` |
+| C4 | Publisher and manifest source confirmed; installer URL host, SHA-256 and Authenticode signer recorded | `publisher-check.md` |
+| C5 | Licence terms and who owns licences; redistribution or enterprise-deployment terms; cost | `security-review.md` |
+| C6 | Scope: machine-wide install possible under the elevated admin account; per-user behaviour; architecture (x64) | `test-record.md` |
+| C7 | Security review: services, drivers, startup entries, network behaviour, remote-access or tunnelling capability, update mechanism, data-protection implications (DPO) | `security-review.md` |
+| C8 | Clean-install test on the controlled Windows 11 (and 10 if in fleet): exit codes, restart behaviour, time taken | `test-record.md` |
+| C9 | Already-installed test and standard-user usability test | `test-record.md` |
+| C10 | Verification rules calibrated with `tools/Get-InstallState.ps1` before and after install (executable path, uninstall name) | `state-before.json`, `state-after.json` |
+| C11 | Timeout and disk-space values proposed from observed install time | `test-record.md` |
+| C12 | Uninstall and configuration behaviour noted (the tool never uninstalls, D4/D5) | `test-record.md` |
+| C13 | Approver sign-off (D2); second approver where `security` is `restricted` | `decision.md` |
+
+### 4.2 Application-specific flags
+
+| Candidate | Likely route (to confirm) | Special licensing | Security review | Configuration needed | Installation-method concern |
+|---|---|---|---|---|---|
+| Microsoft Teams | WinGet or Microsoft's own bootstrapper | Needs a Microsoft 365 tenant licence that includes Teams | Standard; tenant and external-access policy | Tenant sign-in; machine-wide versus per-user behaviour of the current Teams client | **Which Teams product and installer is current must be confirmed**; Microsoft has changed Teams installers, so do not assume |
+| Adobe Acrobat Reader | WinGet candidate | Free to use; **enterprise redistribution may require Adobe's distribution agreement** (confirm) | Standard; PDF handler change and bundled offers to check | Default PDF handler policy | Exact package and variant to confirm |
+| 7-Zip | WinGet candidate | Open source licence; confirm terms for business use | Standard | None expected | Exact package, publisher and x64 variant to confirm. Overlaps WinRAR (already approved): confirm whether both are wanted |
+| Microsoft OneDrive | WinGet or Windows component | Included with Microsoft 365 / Windows; no extra licence expected | Data protection: file sync of company data, **Known Folder Move** policy | Tenant sign-in, sync policy | Often already present; per-machine versus per-user installer must be confirmed. Verification must not mistake the per-user client for a machine-wide install |
+| Microsoft PowerToys | WinGet candidate | Open source licence | Standard to elevated-risk (system-level utilities); review modules that change system behaviour | Default module set | Per-user versus machine-wide installer to confirm |
+| Power BI Desktop | WinGet or Microsoft Store | Desktop is free; **publishing and sharing need Power BI licences** (confirm) | Data-protection review: connects to company data sources | Data-source and workspace policy | **Source (WinGet versus Store) must be confirmed**; Store apps behave differently under elevated or different accounts |
+| Notepad++ | WinGet candidate | Open source licence | Standard; plug-in mechanism to review | None | Exact package and publisher to confirm |
+| Visual Studio Code | WinGet candidate | Free for use; confirm Microsoft licence terms for business | Elevated-risk: extensions marketplace and arbitrary code execution; a policy on extensions is needed | Extension and telemetry policy | **System versus user installer** must be confirmed; only the machine-wide one fits D6 |
+| FortiClient VPN | No verified WinGet route | **Needs Fortinet gateway; managed features need Fortinet licensing** (confirm) | **Restricted**: network and VPN client, drivers, certificates | **Gateway, profile and certificate configuration; the tool must not hold or configure secrets** | Likely a controlled MSI/EXE, which is **blocked until D3 controls exist and are tested** |
+| Cisco Secure Client | No verified WinGet route | **Licensed distribution; Cisco account and licences needed** (confirm) | **Restricted**: VPN client, drivers, modules | **VPN profile and module selection; no secrets in the tool** | Likely a controlled MSI, **blocked until D3**; the installer file is not publicly redistributable (confirm) |
+
+Summary of what needs more than a normal WinGet approval: **FortiClient VPN and Cisco Secure Client** (D3-controlled methods, licensing, restricted classification); **Visual Studio Code** (extension policy, system installer); **Power BI Desktop** (source and licensing); **OneDrive** and **Teams** (tenant configuration, scope); **Adobe Acrobat Reader** (redistribution terms). 7-Zip, Notepad++ and PowerToys look simplest but still require the full checklist.
 
 ## 5. Approval workflow (D2: IT administrator only)
 

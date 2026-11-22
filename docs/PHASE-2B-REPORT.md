@@ -14,7 +14,7 @@ Build channel: **`unsigned-development`**. Version `2.0.0-dev.2b.1`, registry `1
 | Hand to IT for testing on an isolated test laptop, following `docs/REAL-DEVICE-TEST-PLAN.md`? | **GO.** That is the next step, and the plan is written. |
 | Proceed to Phase 2C (catalogue and profiles)? | **GO, but run RD-01 to RD-07 first** (about half a day on one test laptop). The result of RD-03 (does WinGet work for the elevated administrator account?) decides whether the operating model in M3a works as designed. If it does not, Phase 2B needs rework, and 2C would be built on it. |
 
-All 112 automated tests pass and 19 of 19 deliberate engine breakages are caught. That shows the installer's decision logic is consistent and guarded. It is **not** evidence that the installer works on Windows. See `docs/TEST-EVIDENCE-2B.md`.
+All 112 automated tests pass and 19 of 19 deliberate engine breakages are caught. That shows the installer's decision logic is consistent and guarded. It is **not** evidence that the installer works on Windows. See `docs/UPDATED-TEST-EVIDENCE.md`.
 
 ## 2. What was built (the seven authorised items)
 
@@ -132,7 +132,7 @@ Everything in section 2 that touches Windows. In order of risk:
 | Registry and generator | `site/js/registry.js` (1.1: `verify`, `minFreeMB`, `META`), `site/js/generator.js` (`buildInstaller(ids, {generatedAt})`), `site/js/ui.js`, `site/index.html` (unsigned notice) |
 | Real-device tools | `tools/Test-ElevationContext.ps1`, `tools/Get-InstallState.ps1` (both read-only) |
 | Tests | `tests/installer-2b.test.js`, `tests/concurrency-and-units.test.js`, `tests/tools.test.js`, `tests/helpers/{scenario.js,mock-run.ps1,mock-unit.ps1,mutex-probe.ps1,engine-parts.ps1}`, updated generator, registry and UI tests, regenerated goldens, `tools/mutation-check.js` |
-| Docs | `docs/DECISIONS.md` (M1a to M3a, ADR-B1 to B12), `docs/REAL-DEVICE-TEST-PLAN.md`, `docs/TEST-EVIDENCE-2B.md`, this report, README |
+| Docs | `docs/DECISIONS.md` (M1a to M3a, ADR-B1 to B12), `docs/REAL-DEVICE-TEST-PLAN.md`, `docs/UPDATED-TEST-EVIDENCE.md`, this report, README |
 
 ## 9. Changes after your review (decisions 1 and 2)
 
@@ -147,7 +147,7 @@ Everything in section 2 that touches Windows. In order of risk:
 - **State is checked before any retry is offered**: an app that is now present is verified and dropped from the retry list (`verified-before-retry`).
 - Only the read-only WinGet queries (version, source list) may be stopped on timeout.
 
-Evidence: 127 tests pass (MOCKED, Linux PowerShell 7). The extended mutation check result is in `docs/TEST-EVIDENCE-2B.md`. None of this has run on Windows. In particular, `Start-Process -PassThru` exit-code behaviour and the "bypass traverse" access to the summary file are Windows details that need RD-47, RD-48, RD-53 and RD-59.
+Evidence: 127 tests pass (MOCKED, Linux PowerShell 7). The extended mutation check result is in `docs/UPDATED-TEST-EVIDENCE.md`. None of this has run on Windows. In particular, `Start-Process -PassThru` exit-code behaviour and the "bypass traverse" access to the summary file are Windows details that need RD-47, RD-48, RD-53 and RD-59.
 
 ## 10. Updated GO / NO-GO
 
@@ -156,5 +156,5 @@ Evidence: 127 tests pass (MOCKED, Linux PowerShell 7). The extended mutation che
 | Staff laptops, production, deployment, merge to `main` | **NO-GO** (unsigned; no real-device evidence; signing design awaiting approval) |
 | Run RD-01 to RD-07 in the controlled environment | **GO.** Run sheet ready: `docs/RD-01-07-RESULTS.md`. This is the gate for everything else |
 | Approve a signing layout | **Decision required.** Proposal: `docs/SIGNING-ARCHITECTURE-PROPOSAL.md` (seven questions in section 14) |
-| Phase 2C implementation | **NO-GO until RD-01 to RD-07 are reviewed** (your decision 5). Design and approval workflow prepared: `docs/APPLICATION-CATALOGUE-DESIGN.md` |
+| Phase 2C implementation | **NO-GO until RD-01 to RD-07 are reviewed** (your decision 5). Design and approval workflow prepared: `docs/PHASE-2C-APPLICATION-CATALOGUE-DESIGN.md` |
 | What this milestone proves | The installer's decision logic, restricted-log and timeout behaviour are consistent and guarded against regression. It does **not** prove Windows behaviour |

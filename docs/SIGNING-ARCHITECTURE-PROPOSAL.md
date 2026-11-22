@@ -165,7 +165,52 @@ The signed engine embeds a build date and a validity period (proposed 60 days). 
 
 Until a real certificate exists, S1 to S5 can only be exercised with a **test certificate** that is not publicly trusted. That proves the mechanism, not the public-trust behaviour. S6 cannot be completed without the real certificate.
 
-## 14. Decisions I need from you
+## 14. Threat model
+
+Honest summary: **the signature protects the engine and the registry, not the wrapper.** The unsigned starter and the page remain the trust anchor, so the residual risk concentrates there.
+
+| Threat | What the attacker can do | What stops or limits it | Residual risk |
+|---|---|---|---|
+| **Compromised website** (Netlify account, DNS, deploy) | Serve a modified page, a modified starter, or a different file entirely | A modified or unsigned engine is refused by the production starter. Attacker cannot make a trusted engine without the private key | A modified **starter** can skip verification. Mitigations: published starter SHA-256 in the release record, `Verify-Installer.ps1`, Netlify 2FA and restricted members, deploy from the protected branch only, and (recommended for production) IT obtains the installer from the site and checks the published hash before distribution |
+| **Compromised GitHub account** | Push or merge changes to starter, page, registry or tests | Branch protection, required reviews, signed commits for release PRs, no force pushes. A registry or engine change needs a **new signature**, which needs the offline key | Same starter and page exposure as above. A reviewer who approves a malicious starter is a process failure, so the two-person rule applies to starter changes too |
+| **Modified application selection** | Edit the selection block in a downloaded file | Selection is parsed inside the signed engine: each ID must match `^[a-z0-9-]{1,40}$`, exist in the engine's own registry and be `approved`; unknown, duplicate or malformed entries stop the run (exit 2); `registry=` must equal the engine's version | The attacker can choose among **already approved** applications only. The selection fingerprint lets IT compare against the ticket |
+| **Command injection through the selection** | Smuggle quotes, separators or commands | IDs are looked up, never interpolated; every command and argument comes from the signed registry; selection text is never executed or passed through a shell | Must be re-tested on Windows with hostile selection files (added to the S6 test list) |
+| **Modified installer (engine)** | Edit the engine text | Authenticode status must be exactly `Valid`; signer thumbprint pinned; hash bound before verification and before launch | None beyond the key-compromise row |
+| **Modified installer (starter)** | Edit the starter text | Nothing inside the file can detect it (the starter is the verifier) | Detected only by hash comparison against the release record. This is the inherent limit of an unsigned `.cmd`, and why option C (signed EXE) stays on the roadmap |
+| **Compromised signing certificate or key** | Sign a hostile engine that passes verification | Hardware or HSM custody (key not exportable), two-person signing, audit records, **engine expiry (60 days)**, revocation plus a new pin in a new starter | Files already distributed stay valid until expiry or until IT deletes them. Offline verification cannot rely on revocation checks |
+| **Malicious package substitution** | Replace the package WinGet installs | Package ID and source are fixed in the signed registry; no arbitrary URL, command or package ID can be added at run time; WinGet checks the manifest's installer hash (confirm on device); approval workflow includes publisher and manifest review per application | A compromised upstream WinGet manifest with a consistent hash is outside this tool's control. Future hardening (needs evidence first): record and check the Authenticode publisher of the installed main executable during verification |
+| **Rollback to an older signed engine** | Re-supply a past, valid engine with a known flaw | Engine expiry; registry version must match; pinned thumbprint list retires old certificates | Up to the validity window |
+| **Local user tampering at run time** | Replace files between verification and launch | Admin-only run folder in an already elevated process; bind hash twice (section 5) | Anyone able to do this already has full control of the machine |
+
+## 15. Operational implications
+
+**Developer workflow.** Work on a branch; run the full suite (`npm test`), the template check and the mutation check; open a PR. Developers never hold the signing key, never sign, and never push to the protected branch. Development builds are unsigned and marked `unsigned-development` (M1c).
+
+**Release workflow.**
+1. Release PR (registry or engine change) reviewed by the approver and merged to the protected branch with tests passing.
+2. The release engineer signs the engine on the controlled Windows signing workstation, using the hardware or HSM key, with an RFC 3161 timestamp.
+3. The release script verifies the signature, thumbprint, timestamp and expiry and writes a **signing audit record** to `docs/releases/<version>.md`: date, release engineer, approver, commit hash, registry version, tool version, engine SHA-256, starter SHA-256, signer thumbprint, timestamp authority, and the HSM or token log reference.
+4. A second PR carries the signed artefact; a test proves the generated installer's engine bytes equal the artefact; the approver checks the thumbprint and hashes against the record; merge; Netlify deploys the static site.
+5. Quarterly: review the audit records against the HSM or token log, check certificate expiry (renewal begins at least 60 days before expiry) and review the pin list.
+
+**IT distribution.** Technicians generate the installer from the page for a specific ticket, run it from a local folder (not a shared folder others can write to), and approve UAC. Production use requires the signed engine and the released starter; unsigned builds go to isolated IT test machines only.
+
+**Verification procedure (before running a file).** Run `Verify-Installer.ps1` (to be written after approval): it prints the starter hash (compare with `docs/releases/`), validates the engine signature and thumbprint, shows the engine expiry and lists the selection with its fingerprint. It changes nothing. A mismatch means do not run the file and report to IT.
+
+**Incident procedure (compromised key or site).** Revoke the certificate with the issuer, release a new engine and starter with a new pin, take the old pin out, tell IT to delete downloaded installers, review audit records for unexpected signing events, and record the incident.
+
+## 16. How this design meets the instruction checklist
+
+| Requirement | Where |
+|---|---|
+| Signed engine, separate selection, internal trusted registry | Sections 3, 5 |
+| Authenticode, publisher validation, SHA-256, verification-to-execution window, selection validation, command injection | Sections 4, 5, 14 |
+| Certificate, key storage, signing permissions, expiry and renewal, revocation, timestamping, audit records | Sections 6, 7, 15 |
+| Self-contained CMD, no companion files, no download of the engine at run time, Windows PowerShell 5.1 | Sections 3, 4; the engine never fetches code (a test enforces this today); 5.1 compatibility is already tested for syntax and must be proven on Windows |
+| Netlify: static, no build step, public/private separation, release signing flow | Section 11, 15. Public: `site/` only. Private: signing key (never in the repo), signing workstation, release record |
+| Threat model and operations | Sections 14, 15 |
+
+## 17. Decisions I need from you
 
 1. Approve **Option A** (one file, two logical parts)?
 2. Launch the engine from the **verified file** (recommended) or run it **in memory** (simpler, loses AppLocker/WDAC compatibility)?

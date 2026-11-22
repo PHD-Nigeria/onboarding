@@ -48,11 +48,11 @@ Baseline: commit `4321d6b` (Phase 2B milestone you reviewed). This record lists 
 | `tests/helpers/mock-run.ps1` | Mock probes updated for timeouts |
 | `tests/installer-2b.test.js`, `registry.test.js`, `generator.test.js` | Updated and extended |
 | `tools/mutation-check.js` | 7 more mutations |
-| `docs/*` | New: `SIGNING-ARCHITECTURE-PROPOSAL.md`, `APPLICATION-CATALOGUE-DESIGN.md`, `RD-01-07-RESULTS.md`, this record. Updated: `DECISIONS.md`, `PHASE-2B-REPORT.md`, `REAL-DEVICE-TEST-PLAN.md` (RD-47, RD-48, RD-53, RD-58, RD-59), `TEST-EVIDENCE-2B.md` |
+| `docs/*` | New: `SIGNING-ARCHITECTURE-PROPOSAL.md`, `PHASE-2C-APPLICATION-CATALOGUE-DESIGN.md`, `RD-01-07-RESULTS.md`, this record. Updated: `DECISIONS.md`, `PHASE-2B-REPORT.md`, `REAL-DEVICE-TEST-PLAN.md` (RD-47, RD-48, RD-53, RD-58, RD-59), `UPDATED-TEST-EVIDENCE.md` |
 
 ## 5. Test results
 
-See `docs/TEST-EVIDENCE-2B.md` (updated). All results are Linux, PowerShell 7, fakes. **No Windows evidence exists.**
+See `docs/UPDATED-TEST-EVIDENCE.md` (updated). All results are Linux, PowerShell 7, fakes. **No Windows evidence exists.**
 
 ## 6. Not done, and why
 

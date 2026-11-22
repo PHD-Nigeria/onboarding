@@ -8,7 +8,7 @@ Internal tool for setting up new Windows laptops at PHD Nigeria, in the Ninite s
 
 Downloading the file installs nothing. The website can never confirm an install. Only the installer, on the laptop, knows the results.
 
-**Status: work in progress on branch `phase-2b/installer-reliability`. Unsigned development build for isolated IT testing only. Not production ready. Not validated on a real Windows laptop.** Phase 2B behaviour is tested against fakes only. See `docs/PHASE-2B-REPORT.md`, `docs/TEST-EVIDENCE-2B.md`, `docs/REAL-DEVICE-TEST-PLAN.md` and `docs/DECISIONS.md`.
+**Status: work in progress on branch `phase-2b/installer-reliability`. Unsigned development build for isolated IT testing only. Not production ready. Not validated on a real Windows laptop.** Phase 2B behaviour is tested against fakes only. See `docs/PHASE-2B-REPORT.md`, `docs/UPDATED-TEST-EVIDENCE.md`, `docs/REAL-DEVICE-TEST-PLAN.md` and `docs/DECISIONS.md`.
 
 ## Layout
 
