@@ -38,12 +38,14 @@ const M = [
   ['Office: any Click-to-Run record treated as the target edition', "if ($ids -contains $Office.ProductId) {", "if ($true) {"],
   ['log folder failure ignored', "      Write-Host ('Could not prepare a safe log folder: ' + $_.Exception.Message) -ForegroundColor Red\n      Write-Host 'Nothing was installed.'\n      Probe-Pause\n      return 2\n", "      Write-Host 'ignored'\n"],
   ['Office config XML left behind', "Remove-Item -LiteralPath $cfg -ErrorAction SilentlyContinue", ""],
-  ['unsigned build not announced in report', "buildChannel = $Meta.BuildChannel", "buildChannel = 'production'"]
+  ['unsigned build not announced in report', "    buildChannel = $Meta.BuildChannel\n    generatedAt", "    buildChannel = 'production'\n    generatedAt"]
 ];
 
 let caught = 0; const survived = [];
 try {
+  const only = process.env.MUT_ONLY ? process.env.MUT_ONLY.split('|') : null;
   for (const [name, find, repl] of M) {
+    if (only && !only.some(o => name.includes(o))) continue;
     const n = original.split(find).length - 1;
     if (n !== 1) { console.log('SKIPPED (pattern matches ' + n + 'x): ' + name); survived.push(name + ' [pattern]'); continue; }
     fs.writeFileSync(enginePath, original.replace(find, () => repl));

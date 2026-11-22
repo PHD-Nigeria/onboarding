@@ -66,6 +66,27 @@ Status values: **Accepted** (owner approved, direction fixed) / **Implemented** 
 | ADR-B11 | A Click-to-Run Office record that lists no product is treated as *uncertain* and flagged, not as "no Office". | D4 says uncertain installs go to manual intervention. This may flag leftovers that are harmless. Review after device tests. | Implemented |
 | ADR-B12 | `--source winget` is not added to the WinGet command. Preflight reports whether the winget source is configured. | Changing the command line without a device test would add an untested variable. | Open |
 
+## Phase 2B review decisions (owner, 2026-11-22)
+
+| ID | Decision | Status |
+|---|---|---|
+| R1 | **Log permissions.** Restrict central logs to SYSTEM and authorised local Administrators, with appropriate access for the IT provisioning account. Standard users must not have unrestricted access to the full logs. Consider a separate sanitised completion report. | **Implemented (mocked tests only).** Root, `logs` and `state` have no Users entry. Optional extra read access is configured in `LOG_POLICY.readerSids` in the registry (empty now: the IT provisioning account is an administrator, so it already has access; **a named group is needed only if a non-administrator provisioning account must read logs**). A separate `summary` folder holds a sanitised completion file that Users may read. ACL behaviour unproven on Windows (RD-53, RD-59) |
+| R2 | **Timeouts.** Per-application, configurable in the trusted registry: Chrome 15, VLC 15, WinRAR 15, AnyDesk 20, HP Support Assistant 30, Microsoft 365 90 minutes. Do not blindly terminate an installer that may still be completing. Check actual state before offering a retry. | **Implemented (mocked tests only).** `timeoutMinutes` in the registry. On timeout the tool never stops an installer: it waits a 120 second grace period, then reports *Requires manual intervention* (`timeout-still-running`) without a retry, or judges a late finish by its real exit code and state. State is re-checked before any retry is offered. The ODT download uses 15 minutes. Read-only queries (WinGet version and source list) are the only runs the tool may stop |
+| R3 | **Windows testing.** Controlled environment: Windows 11 64-bit primary with TECH standard and separate ADMIN; Windows 10 64-bit secondary if in the fleet. No employee production laptops. Provide RD-01 to RD-07 results. | **Prepared, not run.** `docs/RD-01-07-RESULTS.md`. Results require people with Windows machines |
+| R4 | **Signing architecture.** Present the detailed design now. Do not implement it before approval. | **Presented** in `docs/SIGNING-ARCHITECTURE-PROPOSAL.md`. Awaiting decisions |
+| R5 | **Phase 2C.** No implementation until RD-01 to RD-07 are completed and reviewed. Preparation allowed: catalogue design, profile mapping, approval workflow, without changing the installer or adding unverified apps. | **Preparation delivered** in `docs/APPLICATION-CATALOGUE-DESIGN.md`. No installer or registry app changes |
+
+Standing conditions restated: preserve the six approved applications; production deployment and `main` frozen; Linux tests are not Windows evidence; keep a clear record of all changes (`docs/CHANGE-RECORD-2B-REVIEW.md`); keep the one-file installer objective; no unnecessary complexity.
+
+## Phase 2B review engineering decisions
+
+| ID | Decision | Reason | Status |
+|---|---|---|---|
+| ADR-B13 | The full log root is not readable by Users. A `summary` subfolder, protected separately, holds the only user-readable output. | Decision R1. Users reach the summary by its full path through the ordinary "bypass traverse checking" right; they cannot list the root | Implemented. **Traverse assumption unverified** (RD-59) |
+| ADR-B14 | Timed-out installers are left running. `Probe-WinGetRun` and `Probe-RunOdt` return the live process; the logic waits a grace period and then checks state. Only the read-only version and source queries pass `KillOnTimeout`. | A killed installer can leave a half-installed product and a locked Windows Installer | Implemented. `Start-Process -PassThru` exit-code retrieval needs the process handle touched first; that is done (`$p.Handle`) but is a **Windows PowerShell 5.1 detail to confirm** |
+| ADR-B15 | A still-running installer is *Requires manual intervention* and not retryable in the same run. | A second concurrent install of the same product can corrupt both | Implemented |
+| ADR-B16 | Tool version is `2.0.0-dev.2b.1`. | So test evidence names the exact build | Implemented |
+
 ## Known limitations carried forward
 
 - Nothing in this project has been run on a real Windows laptop in its current form.

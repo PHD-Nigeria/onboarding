@@ -2,15 +2,17 @@
 
 **Read this first.** Every test below ran on **Linux**, with **PowerShell 7.4.6**, **Node 22**, and **jsdom 31.0.1** as a simulated browser. None ran on Windows or on Windows PowerShell 5.1. Tests marked `MOCKED` replace every function that touches Windows (`Probe-*`) with a fake. A pass proves the installer's *decision logic*. It does **not** prove that UAC, WinGet, the registry, file ACLs, Office or the mutex behave this way on a real laptop. Real-device validation has not been done; see `docs/REAL-DEVICE-TEST-PLAN.md`.
 
-## Result
+## Result (build 2.0.0-dev.2b.1, after the owner review round)
 
 | Run | Tests | Pass | Fail | Skipped |
 |---|---|---|---|---|
-| `npm test` with PowerShell 7 | 112 | 112 | 0 | 0 |
-| `npm test` with PowerShell **not** available | 112 | 48 | 0 | **64** (reported as skipped, not passed) |
-| Engine mutation check (`node tools/mutation-check.js`) | 19 mutations | **19 caught** | 0 survived | - |
+| `npm test` with PowerShell 7 | 127 | 127 | 0 | 0 |
+| `npm test` with PowerShell **not** available | 127 | 51 | 0 | **76** (reported as skipped, not passed) |
+| Engine mutation check (`node tools/mutation-check.js`) | 25 mutations | **25 caught** | 0 survived | - |
 
-Phase 2A ended at 60 tests. Phase 2B adds 52.
+Phase 2A ended at 60 tests; the 2B milestone at 112; the review round adds 15 (timeouts, restricted logs, sanitised summary, log-reader SIDs, registry and generator checks).
+
+Mutation run note: the full run caught 23 of 25. One survivor was a weak test (the sanitised-summary check could not see a leaked host name); it now asserts an exact allow-list of keys and the mutation is caught. One mutation pattern had become ambiguous and was corrected. Those two were then re-run and caught. Honest accounting: the fix to the test came **after** the mutation exposed the gap.
 
 ## What each suite covers
 
@@ -24,22 +26,24 @@ Phase 2A ended at 60 tests. Phase 2B adds 52.
 
 ## Golden installers
 
-Phase 2B changed what laptops receive, deliberately (new header line, new engine, new app fields). All six golden installers were regenerated with `npm run golden` and their hashes changed. The 2A hashes are retired.
+Phase 2B and its review round changed what laptops receive, deliberately. The goldens were regenerated with `npm run golden`; earlier hashes are retired. Current:
 
-| Selection | New SHA-256 |
+| Selection | SHA-256 |
 |---|---|
-| all-six | `58582b88dd4cc4bdcb765e9735ad0e7941e3462692f4da4fc1e18e502493c45b` |
-| chrome-only | `60c07558d71819d8f82b350f5600df9a523d7489458ce6e261bae9ecce52fa2a` |
-| office-only | `d517871c4bf43fb9490ae33679b28ad5c9f414b4b67d6b6dda562e8388ff168f` |
-| vlc-winrar | `033fb4796f51cf18d8a143f8688a786594290d2063a4c0c9d93d3a115ea6e0f3` |
-| reverse-order | `a30b019c711113e9cc33fb732b026a22f9b4f731b3030d56af2a25cd997d98ed` |
-| anydesk-hp | `29169dc713db6d9ca371c0be943e6b79951d2ee28588a1bf7030d689684fa1c7` |
+| all-six | `0ec0f71058013d9bb6e00085aa67b1e93d128b3443f7cbb5762bbcae10c4094b` |
+| chrome-only | `bab030317f59650e5e97eb0025de710ef9c8af9fa7fb7c4d92b360b4d55c8a0f` |
+| office-only | `350258193b881382fada330c1a35ba045f04e4482c8907fd5840b1f283675e32` |
+| vlc-winrar | `02a76daa88cb9fcc1db6066db055dcc1aab06c0ecd9cce9591fed42a5f2d7dd5` |
+| reverse-order | `6964874225d180232413ce6f1fbdec3c462beccc465d671738d1979f3cd09493` |
+| anydesk-hp | `33145cd7ed6da2b92cc97e9490a4c42735d398e0ba9b591623b12fec15694603` |
 
-## Mutation check (19 of 19 caught)
+## Mutation check (25 of 25 caught)
 
-Each mutation breaks one rule in the engine on purpose; the tests must then fail. All did.
+Each mutation breaks one rule in the engine on purpose; the tests must then fail.
 
-D5 install anyway, exit 0 as success, retry of not-found, retry reinstalls everything, no round limit, D4 overwrite other Office, lock ignored, elevation loop guard removed, restart counted as success, token validation removed, log folder readable by Everyone, minimum Windows build ignored, disk check ignored, restart code 3010 missed, only first WinGet candidate tried, any Office treated as target, log-folder failure ignored, Office XML left behind, build channel hidden in report.
+Milestone set (19): D5 install anyway; exit 0 as success; retry of not-found; retry reinstalls everything; no round limit; D4 overwrite other Office; lock ignored; elevation loop guard removed; restart counted as success; token validation removed; minimum Windows build ignored; disk check ignored; restart code 3010 missed; only first WinGet candidate tried; any Office treated as target; log-folder failure ignored; Office XML left behind; build channel hidden in report; full logs readable by Users.
+
+Review round (6 more): installer killed on timeout; configured time limit ignored; no state check before offering a retry; still-running installer retried; summary leaks the computer name; Office configuration deleted while setup still runs.
 
 This shows the tests guard those rules. It does not show the rules are right for Windows.
 
@@ -49,6 +53,9 @@ This shows the tests guard those rules. It does not show the rules are right for
 |---|---|
 | UAC with separate admin credentials, and the quoting of the elevation command | Fake `Probe-Elevate` |
 | Whether the token argument reaches the elevated process | Fake |
+| Exit codes and output capture of `Start-Process -PassThru` with redirected output (timeouts) | Fakes; PowerShell 7 on Linux only |
+| Standard-user access to the `summary` file and denial for logs (traverse rule) | ACL calls are faked |
+| Real installer durations versus the 15/20/30/90 minute limits | No real installs |
 | Whether WinGet exists, registers and runs for the elevated admin account (the M3a question) | Fake candidates |
 | Exit codes WinGet really returns | Table from third-party copy of Microsoft's list; the Microsoft page was not reachable |
 | Detection paths and uninstall names for the six apps | Planned values, not observed |

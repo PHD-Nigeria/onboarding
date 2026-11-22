@@ -349,6 +349,8 @@ T('completion summary: written to the summary folder, sanitised, and the full lo
   assert.equal(j.overall, 'needs-attention');
   assert.deepEqual(j.apps.map(a => [a.appId, a.status, a.attempts]), [['google-chrome', 'Installed and verified', 1], ['vlc', 'Failed', 1]]);
   assert.equal(j.installId, r.report.installId);
+  assert.deepEqual(Object.keys(j), ['schemaVersion', 'installId', 'toolVersion', 'registryVersion', 'buildChannel', 'completedAt', 'overall', 'restartRequired', 'apps'], 'summary is an allow-list: no extra keys');
+  assert.deepEqual(Object.keys(j.apps[0]), ['appId', 'name', 'status', 'reason', 'attempts']);
   for (const banned of ['TESTPC', 'secret.admin', 'S-1-5-21', 'C:\\', 'winget', '1603', 'Detail', 'PHD_']) {
     assert.equal(txt.includes(banned), false, 'summary leaked: ' + banned);
   }

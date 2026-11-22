@@ -1,7 +1,9 @@
 # Phase 2B Implementation Report: Windows Installation Reliability
 
 Branch: `phase-2b/installer-reliability` (from `phase-2a/foundation`). Nothing is pushed, merged into `main`, or deployed.
-Build channel: **`unsigned-development`**. Version `2.0.0-dev.2b`, registry `1.1.0`.
+Build channel: **`unsigned-development`**. Version `2.0.0-dev.2b.1`, registry `1.1.0`.
+
+> **Updated after your review on 2026-11-22.** Decisions 1 and 2 are implemented (section 9). RD-01 to RD-07 have **not** been run (`docs/RD-01-07-RESULTS.md`). The signing design is presented, not implemented. The recommendation in section 1 has been updated in section 10. Full list of changes: `docs/CHANGE-RECORD-2B-REVIEW.md`.
 
 ## 1. Recommendation
 
@@ -100,10 +102,10 @@ Everything in section 2 that touches Windows. In order of risk:
 
 | # | Issue | Severity | Note |
 |---|---|---|---|
-| 1 | No timeout on WinGet or Office setup. A hung installer stalls the run forever | **High for unattended use** | Needs a policy (per-app timeout and what to report). Not added: it needs real durations first (RD-26) |
+| 1 | ~~No timeout~~ **Addressed (section 9).** Time limits are now in the registry (15/15/15/20/30/90 minutes) and installers are never terminated | Open only for real-device confirmation | Real durations still needed to tune the limits (RD-26, RD-47, RD-48) |
 | 2 | The CMD reads the file again at run time and runs it. A user-writable file could be altered between download and run | **High for production** | This is the M1a signing and verify-then-run design. **Not implemented**; design awaits your approval |
 | 3 | The "engine validates IDs against its own registry" part of M1a is not built. The engine currently receives the registry values the generator embedded | Medium | Part of the same approved-in-principle design. Selection data and engine are in separate marked blocks, so the split stays possible |
-| 4 | Standard users can read the logs (ACL gives Users read). Logs hold computer and user names | Low to medium | Needs your decision. Tightening to Administrators only is a one-line SID change |
+| 4 | ~~Standard users can read the logs~~ **Addressed (section 9).** Logs are SYSTEM and Administrators only; Users get only a sanitised summary | Open only for real-device confirmation | RD-53, RD-59 |
 | 5 | A standard user may be able to hold the mutex name and block installs (denial of service) | Low | Real-device check RD-51. Possible fix: a per-session lock or an ACL on the mutex |
 | 6 | Path quoting: the elevation command wraps the file path. Paths with `&`, `%` or `'` are untested on Windows | Medium | RD-11. Document "run from `C:\PHDTest`" if needed |
 | 7 | Disk (1 GB / 10 GB) and Windows-build (17763) thresholds are policy guesses | Low | Adjust after RD-26 |
@@ -114,7 +116,7 @@ Everything in section 2 that touches Windows. In order of risk:
 | 12 | Office product ID `O365ProPlusRetail`, ODT package `Microsoft.OfficeDeploymentTool`, and activation with an `@omc.com` account are unconfirmed | Medium | RD-30, RD-31 |
 | 13 | PHD brand assets (D8) are still missing; the page still uses placeholder colours | Blocked | Phase 2D |
 
-## 6. Decisions needed from you
+## 6. Decisions asked of you (answered 2026-11-22; see section 9 and `docs/DECISIONS.md`)
 
 1. **Logs readable by standard users**: keep, or restrict to Administrators? (issue 4)
 2. **Hung-install policy**: do you want a per-app timeout (for example 30 minutes for Office, 10 for others) that marks the app *Failed, retryable*? (issue 1)
@@ -131,3 +133,28 @@ Everything in section 2 that touches Windows. In order of risk:
 | Real-device tools | `tools/Test-ElevationContext.ps1`, `tools/Get-InstallState.ps1` (both read-only) |
 | Tests | `tests/installer-2b.test.js`, `tests/concurrency-and-units.test.js`, `tests/tools.test.js`, `tests/helpers/{scenario.js,mock-run.ps1,mock-unit.ps1,mutex-probe.ps1,engine-parts.ps1}`, updated generator, registry and UI tests, regenerated goldens, `tools/mutation-check.js` |
 | Docs | `docs/DECISIONS.md` (M1a to M3a, ADR-B1 to B12), `docs/REAL-DEVICE-TEST-PLAN.md`, `docs/TEST-EVIDENCE-2B.md`, this report, README |
+
+## 9. Changes after your review (decisions 1 and 2)
+
+**Decision 1: log permissions.**
+- Root, `logs` and `state` now have **no Users entry**. Access is SYSTEM and Administrators, plus any SIDs listed in `LOG_POLICY.readerSids` in the registry (empty today). Your "IT provisioning account" already has access if it is an administrator. If you want a non-administrator provisioning account to read logs, give me its group SID.
+- New `summary` folder with `completion-<time>.json`: install ID, versions, overall result, restart flag, and per-app name, status, reason and attempts. It contains **no** computer name, user name, path, command output or free text, and a test checks for those. Standard users may read this folder's files by full path.
+- The console now tells the technician that full logs are administrator-only and prints the summary path.
+
+**Decision 2: timeouts.**
+- Limits: Chrome 15, VLC 15, WinRAR 15, AnyDesk 20, HP Support Assistant 30, Microsoft 365 90 minutes, from the registry (`timeoutMinutes`, validated 1 to 240). The Office Deployment Tool download uses 15 minutes.
+- When a limit passes, **nothing is terminated**. The tool waits a 120 second grace period. If the installer finishes, it is judged by its real exit code and by checking the machine (reported with `Timeout: finished-late`). If it is still running, the app is *Requires manual intervention* (`timeout-still-running`), is not retried, and no second install of it starts. A partly copied application is never reported as installed.
+- **State is checked before any retry is offered**: an app that is now present is verified and dropped from the retry list (`verified-before-retry`).
+- Only the read-only WinGet queries (version, source list) may be stopped on timeout.
+
+Evidence: 127 tests pass (MOCKED, Linux PowerShell 7). The extended mutation check result is in `docs/TEST-EVIDENCE-2B.md`. None of this has run on Windows. In particular, `Start-Process -PassThru` exit-code behaviour and the "bypass traverse" access to the summary file are Windows details that need RD-47, RD-48, RD-53 and RD-59.
+
+## 10. Updated GO / NO-GO
+
+| Question | Answer |
+|---|---|
+| Staff laptops, production, deployment, merge to `main` | **NO-GO** (unsigned; no real-device evidence; signing design awaiting approval) |
+| Run RD-01 to RD-07 in the controlled environment | **GO.** Run sheet ready: `docs/RD-01-07-RESULTS.md`. This is the gate for everything else |
+| Approve a signing layout | **Decision required.** Proposal: `docs/SIGNING-ARCHITECTURE-PROPOSAL.md` (seven questions in section 14) |
+| Phase 2C implementation | **NO-GO until RD-01 to RD-07 are reviewed** (your decision 5). Design and approval workflow prepared: `docs/APPLICATION-CATALOGUE-DESIGN.md` |
+| What this milestone proves | The installer's decision logic, restricted-log and timeout behaviour are consistent and guarded against regression. It does **not** prove Windows behaviour |

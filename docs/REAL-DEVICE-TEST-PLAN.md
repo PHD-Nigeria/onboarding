@@ -85,6 +85,8 @@ Build the installer with **all six** apps. Run Get-InstallState before and after
 | RD-43 | Restart-needed exit codes | Find or simulate a package that returns 3010. Status *Requires restart*, **Windows is not restarted by the tool**. Also see whether any package really returns 1641 or 0x8A15010B. | |
 | RD-44 | Proxy / blocked CDN | On a network that blocks the WinGet CDN, preflight shows WARN, then installs fail clearly. | |
 | RD-45 | winget source broken | Run `winget source reset` problems: remove the source, check preflight warning. | |
+| RD-47 | Time limit, installer still running | Build a **lab-only** installer with a 1-minute limit for one app (never for a real registry), start a slow install (for example throttle the network). | After 1 minute plus the 2-minute grace the tool says the installer is still running, **does not stop it** (confirm in Task Manager that it keeps running), reports *Requires manual intervention* (`timeout-still-running`), does not offer a retry, and does not start a second install of the same app. | |
+| RD-48 | After a time limit, state check | Let the still-running installer finish, then run the same file again. | The tool verifies first and reports *Already installed and verified* with zero `winget install` lines; or installs only what is still missing. | |
 | RD-46 | Unknown package error | Use a lab-only build with a wrong package ID (never in a real registry). Expect *Failed*, not retryable. | |
 
 ## 6. Concurrency and the log folder
@@ -94,12 +96,13 @@ Build the installer with **all six** apps. Run Get-InstallState before and after
 | RD-50 | Two installers at once | Start a long Office install, start a second installer. | Second says another installer is running, exits 2, installs nothing. | |
 | RD-51 | Mutex namespace | As TECH (standard), try `New-Object System.Threading.Mutex($false,'Global\PHDOnboardingInstaller')`. | Record whether a standard user can create or squat that name. If yes, a standard user could block the installer (denial of service); decide whether that matters. | |
 | RD-52 | Abandoned lock | Kill the elevated PowerShell during an install, then run again. | Second run proceeds. | |
-| RD-53 | ACLs after a run | `icacls "C:\ProgramData\PHD Onboarding"` and `(Get-Acl ...).Owner`. | Owner Administrators; SYSTEM and Administrators full; Users read and execute; no inherited entries. Inherited children of `logs` and `state` follow. | |
+| RD-53 | ACLs after a run | `icacls "C:\ProgramData\PHD Onboarding"` and the same for `logs`, `state`, `summary`. Also `(Get-Acl ...).Owner`. | Owner Administrators; SYSTEM and Administrators full; **no Users entry** on the root, `logs` or `state` (decision 1); `summary` gives Users read and execute only; no inherited entries from `ProgramData`. | |
 | RD-54 | Planted link | Before the first run, as TECH: `mklink /J "C:\ProgramData\PHD Onboarding" C:\Temp\x`. Run the installer. | Refuses: "Could not prepare a safe log folder... link". Nothing installed. | |
 | RD-55 | Pre-made folder owned by a standard user | As TECH create `C:\ProgramData\PHD Onboarding`. Run the installer. | Refuses (untrusted owner). | |
 | RD-56 | Folder left from v1 | Run on a machine that already has the v1 `logs` folder. | Either proceeds safely or refuses with a clear reason. Record which. | |
 | RD-57 | Office XML | During an Office install, look in `state`. After it ends the XML is gone. | | |
-| RD-58 | Log contents | Read a full log and report. | No passwords, tokens or file contents. Usernames and computer names are expected. Standard users can read these files (ACL gives Users read); decide whether that is acceptable. | |
+| RD-58 | Log contents | Read a full log and report as ADMIN. | No passwords, tokens or file contents. Usernames and computer names are expected. | |
+| RD-59 | Standard-user access (decision 1) | Sign in as TECH after a run. Try to open the full log and `report-*.json` by full path, list `C:\ProgramData\PHD Onboarding`, and open the `summary\completion-*.json` file **by its full path**. | TECH is denied the logs, report and folder listing. TECH can open the summary file by full path (folder listing is not expected to work). Summary contains no computer name, user name, path or command output. If TECH cannot open the summary at all, record it (the parent-folder traverse assumption failed). | |
 
 ## 7. Report and output
 
