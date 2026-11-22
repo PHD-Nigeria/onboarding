@@ -6,12 +6,12 @@
  * in the browser, and a page opened from disk (file://) cannot fetch() other
  * files, so the PowerShell engine has to be available as a plain script.
  * installer/engine.ps1 and installer/header.cmd are the sources of truth;
- * this tool copies them into js/template.js (committed).
+ * this tool copies them into site/js/template.js (committed under site/js).
  *
- *   node tools/inline-template.js          rewrite js/template.js
- *   node tools/inline-template.js --check  exit 1 if js/template.js is stale
+ *   node tools/inline-template.js          rewrite site/js/template.js
+ *   node tools/inline-template.js --check  exit 1 if site/js/template.js is stale
  *
- * A test runs --check, so a stale js/template.js cannot be committed green.
+ * A test runs --check, so a stale site/js/template.js cannot be committed green.
  */
 const fs = require('fs');
 const path = require('path');
@@ -53,12 +53,12 @@ const out = [
   ''
 ].join('\n');
 
-const target = path.join(root, 'js', 'template.js');
+const target = path.join(root, 'site', 'js', 'template.js');
 if (process.argv.includes('--check')) {
   const cur = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : '';
-  if (cur !== out) { console.error('js/template.js is stale. Run: node tools/inline-template.js'); process.exit(1); }
-  console.log('js/template.js is up to date');
+  if (cur !== out) { console.error('site/js/template.js is stale. Run: node tools/inline-template.js'); process.exit(1); }
+  console.log('site/js/template.js is up to date');
 } else {
   fs.writeFileSync(target, out);
-  console.log('wrote js/template.js (' + out.length + ' bytes, sources sha256 ' + sha.slice(0, 12) + ')');
+  console.log('wrote site/js/template.js (' + out.length + ' bytes, sources sha256 ' + sha.slice(0, 12) + ')');
 }

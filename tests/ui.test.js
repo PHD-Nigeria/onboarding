@@ -12,7 +12,7 @@ const blockNetwork = requestInterceptor(request =>
 
 async function open() {
   const captured = { downloads: [], blobs: [] };
-  const dom = await JSDOM.fromFile(path.join(__dirname, '..', 'index.html'), {
+  const dom = await JSDOM.fromFile(path.join(__dirname, '..', 'site', 'index.html'), {
     runScripts: 'dangerously', resources: { interceptors: [blockNetwork] },
     beforeParse(window) {
       window.Blob = class { constructor(parts, o) { this.parts = parts; this.type = o && o.type; } };

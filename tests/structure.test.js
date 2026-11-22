@@ -8,7 +8,7 @@ const root = path.join(__dirname, '..');
 const pwsh = require('./helpers/pwsh.js').find();
 const api = require('./helpers/load.js')();
 
-test('js/template.js is in sync with installer/engine.ps1 and installer/header.cmd', () => {
+test('site/js/template.js is in sync with installer/engine.ps1 and installer/header.cmd', () => {
   const r = spawnSync('node', [path.join(root, 'tools', 'inline-template.js'), '--check'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
 });
@@ -59,7 +59,7 @@ test('the generated installer is self-contained: no reference to repo files, URL
 test('the site adds exactly one global (PHD) in the browser', async () => {
   const { JSDOM, requestInterceptor } = require('jsdom');
   const base = (() => { const d = new JSDOM('<!doctype html>'); return new Set(Object.getOwnPropertyNames(d.window)); })();
-  const dom = await JSDOM.fromFile(path.join(root, 'index.html'), {
+  const dom = await JSDOM.fromFile(path.join(root, 'site', 'index.html'), {
     runScripts: 'dangerously',
     resources: { interceptors: [requestInterceptor(r => r.url.startsWith('file:') ? undefined : new Response('', { status: 204 }))] }
   });

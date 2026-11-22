@@ -4,7 +4,10 @@
   "private": true,
   "description": "PHD Onboarding Tool: static site that generates a self-contained Windows installer (PHD-Installer.cmd)",
   "scripts": {
-    "test": "node --test \"tests/**/*.test.js\""
+    "test": "node --test \"tests/**/*.test.js\"",
+    "inline": "node tools/inline-template.js",
+    "inline:check": "node tools/inline-template.js --check",
+    "golden": "node tools/make-golden.js"
   },
   "devDependencies": {
     "jsdom": "^31.0.1"
