@@ -48,3 +48,20 @@ test('Office settings are the documented defaults', () => {
 test('installer file name is PHD-Installer.cmd', () => {
   assert.equal(api.FILE_NAME, 'PHD-Installer.cmd');
 });
+
+test('registry 1.1: META present, every WinGet app has verify rules and a disk threshold', () => {
+  const reg = require('../site/js/registry.js');
+  assert.deepEqual(Object.keys(reg.META).sort(), ['buildChannel', 'registryVersion', 'toolVersion']);
+  assert.equal(reg.META.buildChannel, 'unsigned-development');
+  for (const a of reg.REGISTRY) {
+    assert.ok(Number.isInteger(a.minFreeMB) && a.minFreeMB >= 512, a.id + ' minFreeMB');
+    if (a.method === 'winget') {
+      assert.ok(a.verify && typeof a.verify.displayNameRegex === 'string' && Array.isArray(a.verify.files), a.id + ' verify');
+      assert.doesNotThrow(() => new RegExp(a.verify.displayNameRegex), a.id + ' regex compiles');
+      assert.ok(a.verify.displayNameRegex.startsWith('^') && a.verify.displayNameRegex.endsWith('$'), a.id + ' regex anchored');
+      for (const f of a.verify.files) assert.match(f, /^\{PF(86)?\}\\/, a.id + ' file uses a known-folder token');
+    } else {
+      assert.equal(a.verify, undefined);
+    }
+  }
+});

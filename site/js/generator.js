@@ -30,17 +30,40 @@
     });
   }
 
-  function buildInstaller(ids) {
+  var META = registry.META;
+  var ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
+
+  function appLine(a) {
+    var parts = ['AppId = ' + psQuote(a.id), 'Name = ' + psQuote(a.name), 'Method = ' + psQuote(a.method)];
+    if (a.method === 'winget') {
+      parts.push('WingetId = ' + psQuote(a.wingetId));
+      parts.push('VerifyRegex = ' + psQuote(a.verify.displayNameRegex));
+      parts.push('VerifyFiles = @(' + a.verify.files.map(psQuote).join(', ') + ')');
+    }
+    parts.push('MinFreeMB = ' + Number(a.minFreeMB));
+    return '  @{ ' + parts.join('; ') + ' }';
+  }
+
+  // opts.generatedAt: ISO-8601 UTC timestamp to embed (the page passes the
+  // current time). If omitted, the text 'not-recorded' is embedded so that the
+  // same selection always produces the same bytes (used by the tests).
+  function buildInstaller(ids, opts) {
     var apps = resolveSelection(ids);
-    var appLines = apps.map(function (a) {
-      if (a.method === 'winget') {
-        return '  @{ Name = ' + psQuote(a.name) + '; Method = \'winget\'; Id = ' + psQuote(a.wingetId) + ' }';
+    var generatedAt = 'not-recorded';
+    if (opts && opts.generatedAt !== undefined) {
+      if (typeof opts.generatedAt !== 'string' || !ISO_UTC.test(opts.generatedAt)) {
+        throw new Error('generatedAt must be an ISO-8601 UTC timestamp.');
       }
-      return '  @{ Name = ' + psQuote(a.name) + '; Method = \'office\' }';
-    }).join(',\r\n');
+      generatedAt = opts.generatedAt;
+    }
+    var appLines = apps.map(appLine).join(',\r\n');
 
     var body = template.ENGINE
       .replace('/*APPS*/', function () { return appLines; })
+      .replace('/*TOOL_VERSION*/', function () { return psQuote(META.toolVersion); })
+      .replace('/*REGISTRY_VERSION*/', function () { return psQuote(META.registryVersion); })
+      .replace('/*BUILD_CHANNEL*/', function () { return psQuote(META.buildChannel); })
+      .replace('/*GENERATED_AT*/', function () { return psQuote(generatedAt); })
       .replace('/*OFFICE_PRODUCT*/', function () { return psQuote(OFFICE.productId); })
       .replace('/*OFFICE_EDITION*/', function () { return psQuote(OFFICE.edition); })
       .replace('/*OFFICE_CHANNEL*/', function () { return psQuote(OFFICE.channel); })
@@ -55,7 +78,7 @@
   }
 
   var api = {
-    REGISTRY: REGISTRY, OFFICE: OFFICE, FILE_NAME: registry.FILE_NAME,
+    REGISTRY: REGISTRY, OFFICE: OFFICE, META: META, FILE_NAME: registry.FILE_NAME,
     resolveSelection: resolveSelection, buildInstaller: buildInstaller
   };
   ns.generator = api;

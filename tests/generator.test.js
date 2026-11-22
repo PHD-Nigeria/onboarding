@@ -77,7 +77,7 @@ test('selection order is preserved in the installer', () => {
 
 test('installer contains exactly the selected apps and nothing else from the registry', () => {
   const t = api.buildInstaller(['vlc', 'winrar']);
-  assert.ok(t.includes("Id = 'VideoLAN.VLC'") && t.includes("Id = 'RARLab.WinRAR'"));
+  assert.ok(t.includes("WingetId = 'VideoLAN.VLC'") && t.includes("WingetId = 'RARLab.WinRAR'"));
   for (const other of ['Google.Chrome', 'AnyDesk.AnyDesk', 'HP.SupportAssistant', "Method = 'office'"]) {
     assert.equal(t.includes(other), false, other);
   }
@@ -85,16 +85,17 @@ test('installer contains exactly the selected apps and nothing else from the reg
 
 test('Office entry carries no WinGet ID', () => {
   const t = api.buildInstaller(['microsoft-365']);
-  assert.ok(t.includes("@{ Name = 'Microsoft 365 Apps'; Method = 'office' }"));
+  assert.ok(t.includes("@{ AppId = 'microsoft-365'; Name = 'Microsoft 365 Apps'; Method = 'office'; MinFreeMB = 10240 }"));
+  assert.equal(/WingetId = 'Microsoft/.test(t), false);
 });
 
 test('batch header: self path, single start marker, no network or admin tricks in the header', () => {
   const t = api.buildInstaller(['vlc']);
   const lines = t.split('\r\n');
-  assert.deepEqual(lines.slice(0, 6), [
-    '@echo off', 'setlocal', 'set "PHD_SELF=%~f0"',
+  assert.deepEqual(lines.slice(0, 7), [
+    '@echo off', 'setlocal', 'set "PHD_SELF=%~f0"', 'set "PHD_CTX=%~1"',
     'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:PHD_SELF); $i=$t.IndexOf(\'#\'+\'PS-START\'); Invoke-Expression $t.Substring($i)"',
-    'exit /b', '#PS-START'
+    'exit /b %ERRORLEVEL%', '#PS-START'
   ]);
   assert.equal(t.split('#PS-START').length - 1, 1);
 });
@@ -102,7 +103,7 @@ test('batch header: self path, single start marker, no network or admin tricks i
 test('installer never contains a download URL or credential-like text', () => {
   const t = api.buildInstaller(selections['all-six']);
   assert.equal(/https?:\/\//i.test(t), false);
-  assert.equal(/password|licen[cs]e key|token/i.test(t), false);
+  assert.equal(/password|licen[cs]e key|secret|api[_-]?key/i.test(t), false);
 });
 
 test('engine constants locked: special WinGet exit codes and Office defaults', () => {
@@ -118,4 +119,19 @@ test('engine constants locked: special WinGet exit codes and Office defaults', (
 test('engine never restarts Windows or force-closes applications', () => {
   const t = api.buildInstaller(selections['all-six']);
   assert.equal(/Restart-Computer|shutdown(\.exe)?\s|Stop-Process|taskkill|\/forceappsshutdown/i.test(t), false);
+});
+
+test('generatedAt: only a strict ISO-8601 UTC timestamp is accepted; default is a fixed marker', () => {
+  assert.ok(api.buildInstaller(['vlc']).includes("GeneratedAt     = 'not-recorded'"));
+  assert.ok(api.buildInstaller(['vlc'], { generatedAt: '2026-11-22T10:00:00.123Z' }).includes("GeneratedAt     = '2026-11-22T10:00:00.123Z'"));
+  for (const bad of ["2026-11-22", "x'; calc; '", '2026-11-22T10:00:00+01:00', '', 5, null]) {
+    assert.throws(() => api.buildInstaller(['vlc'], { generatedAt: bad }), /generatedAt/, String(bad));
+  }
+});
+
+test('generated app lines carry verification data from the registry', () => {
+  const t = api.buildInstaller(['winrar']);
+  assert.ok(t.includes("VerifyRegex = '^WinRAR( [0-9.]+)?( \\((32|64)-bit\\))?$'"));
+  assert.ok(t.includes("VerifyFiles = @('{PF}\\WinRAR\\WinRAR.exe', '{PF86}\\WinRAR\\WinRAR.exe')"));
+  assert.ok(t.includes('MinFreeMB = 1024'));
 });

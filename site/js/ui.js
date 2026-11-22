@@ -92,7 +92,7 @@
   buildBtn.addEventListener('click', function () {
     var ids = selectedIds();
     try {
-      var text = buildInstaller(ids);
+      var text = buildInstaller(ids, { generatedAt: new Date().toISOString() });
       var blob = new Blob([text], { type: 'application/octet-stream' });
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');

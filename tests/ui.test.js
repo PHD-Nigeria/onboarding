@@ -74,7 +74,11 @@ test('Download builds the installer from the selection and says nothing is insta
   click(w, d.getElementById('build'));
   assert.equal(captured.downloads.length, 1);
   assert.equal(captured.downloads[0].name, 'PHD-Installer.cmd');
-  assert.equal(captured.blobs[0].parts[0], api.buildInstaller(['google-chrome', 'winrar']));
+  const text = captured.blobs[0].parts[0];
+  const stamp = /GeneratedAt     = '([^']+)'/.exec(text)[1];
+  assert.match(stamp, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/);
+  assert.ok(Math.abs(Date.now() - Date.parse(stamp)) < 60000, 'timestamp should be the moment of download');
+  assert.equal(text, api.buildInstaller(['google-chrome', 'winrar'], { generatedAt: stamp }));
   const status = d.getElementById('status').textContent;
   assert.match(status, /Nothing is installed yet/);
   assert.doesNotMatch(status, /installed successfully|completed/i);
