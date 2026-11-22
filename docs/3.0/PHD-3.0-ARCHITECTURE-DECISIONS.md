@@ -2,6 +2,8 @@
 
 **Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`. ADR-3-15 and ADR-3-18 are revised again; ADR-3-24 to ADR-3-27 are new; decisions 5 and 16 are replaced and 22 to 25 added.
 
+**Amendment A2, decision resolution (2026-11-22):** decisions 22 to 25 are recorded as provisional direction (Microsoft 365 for the executable, Netlify for the portal only; legacy generator kept in the repository only; signed data-only catalogue updates by HTTPS and import; separate catalogue and release signing identities). See `PHD-3.0-RELEASE-ARCHITECTURE.md` and `PHD-3.0-DECISION-REGISTER.md`.
+
 **Amendment A1 (2026-11-22):** ADR-3-04, ADR-3-06 and ADR-3-15 are **revised**; ADR-3-17 to ADR-3-23 are **new**; decisions 2 and 3 in section 3 are replaced and 16 to 21 added.
 
 **Status: DESIGN ONLY. Every ADR below is PROPOSED, not accepted.** Accepting means the owner approves it in writing. Carried-forward owner decisions (D1 to D8, M1a to M3a, decisions 1 to 5, restrictions) remain in force and are listed in `docs/DECISIONS.md`.
@@ -34,9 +36,14 @@
 | ADR-3-22 | **Eleven UI states** map from the Phase 2B statuses and reasons; retryable results become *Retry pending* until the technician retries or finishes | Required states list | New status model | Proposed |
 | ADR-3-23 | **Dashboard is not the record of truth**: helper's admin log and sanitised summary are; the final screen cross-checks | Event stream can be spoofed by a TECH process | Trust events | Proposed |
 | ADR-3-24 | **The portal's primary function is access to the real `PHD-Installer.exe`** (download page driven by a signed release manifest); it generates and offers no scripts | Owner override | Portal as script generator | Proposed (owner requirement) |
-| ADR-3-25 | **Where the executable is hosted is a decision**: Netlify directly (cost model in the register), a link to an IT-controlled location, or both | Zero cost; Netlify free plan is credit limited | Hosting on a paid service | Proposed (decision 22) |
+| ADR-3-25 | **Revised (decision 22, provisional):** the **executable is distributed from existing Microsoft 365 storage** (release library, restricted permissions); **Netlify hosts the static portal and download page only**; Netlify binary hosting and GitHub Releases are documented alternatives. Adopted only after gates V-M1 to V-M8 pass in PHD's tenant | Keeps the installer off the public internet; Netlify Free pauses the whole site at its credit limit and then refuses deploys; no extra cost | Netlify binary hosting (single point of failure, unauthenticated bandwidth); GitHub Releases (account friction or public exposure) | Provisional, gated |
 | ADR-3-26 | **PowerShell is internal only**: none in the baseline; if ever used, fixed, embedded, hidden, never technician-facing | Owner override | PowerShell as the application | Proposed |
 | ADR-3-27 | **Executable works offline from an embedded signed bundle; newer bundles are data-only fetches or imports; expiry of a bundle never disables the executable** | Keeps the 30-day bundle expiry control without forcing a new exe monthly | Embedding a bundle only; self-updating exe (rejected, no self-update) | Proposed |
+| ADR-3-28 | **Legacy generator stays in the repository** for history and testing; **excluded from the published 3.0 portal**; never offered as a 3.0 download; no deletion; Netlify publishing configuration unchanged without separate approval | Owner direction (decision 23) | Delete it; ship it under a legacy path | Provisional |
+| ADR-3-29 | **Catalogue updates: HTTPS retrieval of signed data-only bundles and manual import**, one verifier (signature, schema version, expiry, rollback sequence, `minAppVersion`); **no silent executable update** | Owner direction (decision 24) | Import only; self-updating exe | Provisional |
+| ADR-3-30 | **Separate logical signing identities** for catalogue and release manifests, domain-separated by a signed `purpose`; Authenticode certificate is a third mechanism; private keys offline and outside repository, portal and application | Owner direction (decision 25) | One shared key | Provisional |
+| ADR-3-31 | **Release rollback and revocation:** monotonic manifest `sequence`, `revoked` list, new version numbers only, `minAppVersion` enforcement, IT-only archive | Download integrity review | Reusing version numbers; deleting history | Proposed |
+| ADR-3-32 | **First-run location and Windows trust are open owner decisions (26, 27);** the design claims no trusted publisher while the certificate is self-signed | Helper-tampering and Smart App Control reviews | Assuming SAC accepts an internal certificate | Open |
 
 ## 2. Assumptions the design rests on
 
@@ -79,10 +86,15 @@
 
 **Added by Amendment A2:**
 
-22. **Hosting the executable:** Netlify directly (check the credit cost in the register once the real size is known), a link to an IT-controlled location (existing GitHub release or existing Microsoft 365 storage, if permitted), or both?
-23. **Legacy generator:** remove it from the portal, isolate it under a clearly labelled legacy path outside the 3.0 pages, or keep it only in the repository? (Any change to what Netlify serves needs separate deployment approval.)
-24. **Bundle fetch:** may the application make a data-only HTTPS request to the portal for a newer bundle, or is import from a file the only route?
-25. **Release manifest signing key:** same offline key as the catalogue or a separate release key (custody burden versus separation)?
+22. **Hosting the executable: RECORDED PROVISIONAL (gated).** Microsoft 365 for the exe, Netlify for the static portal only; alternatives documented. Gates V-M1 to V-M8 outstanding.
+23. **Legacy generator: RECORDED PROVISIONAL.** Repository only, excluded from the 3.0 portal; publishing configuration change needs separate approval.
+24. **Catalogue updates: RECORDED PROVISIONAL.** HTTPS retrieval and manual import, signed, data only.
+25. **Signing identities: RECORDED PROVISIONAL.** Separate catalogue and release identities, offline keys.
+
+**Raised by the A2 decision resolution:**
+
+26. **First-run location of the executable** (downloads folder with hash check, IT-placed during imaging, or admin-only folder)?
+27. **Windows trust for the zero-cost certificate** (test machines only, IT-deployed trust, App Control for Business if PHD already runs it, or another route)? Depends on decision 14.
 
 ## 4. Unresolved technical issues (not decisions, but open)
 
@@ -96,7 +108,9 @@
 | Office product ID, C2R fields, ODT package ID | Microsoft 365 install | Device evidence |
 | Helper substitution when run from user-writable folders | Elevation integrity | Distribution procedure; AT-S8 |
 | Self-contained app size and startup time | Distribution | Phase 2 measurement |
-| Smart App Control and SmartScreen behaviour for a non-public certificate | Pilot feasibility | AT-0.2, AT-S9 |
+| Smart App Control and SmartScreen behaviour for a non-public certificate (Microsoft's page does not say how SAC treats self-signed or internal certificates, nor whether SAC can be re-enabled once off) | Pilot feasibility | AT-0.2, AT-S9, AT-D10 |
+| Microsoft 365 tenant behaviour for the release library (gates V-M1 to V-M8) | Decision 22 | PHD IT verification |
+| UAC publisher display for a self-signed certificate; Mark-of-the-Web warning for a Microsoft 365 download | Technician experience and trust | AT-D10, AT-D11 |
 | Single-file self-contained WPF publish may extract native files at start-up | Elevated process must not load user-writable files | AT-M17, Phase 2 |
 | What WinGet output reliably exposes (phases, byte counts) when redirected | Whether any download progress can be shown | Windows tests before any parsing |
 | Installers that ignore silent switches or show windows (HP Support Assistant, Office setup window) | "One window" cannot be promised without evidence | AT-M10 |

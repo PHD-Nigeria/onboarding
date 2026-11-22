@@ -2,6 +2,8 @@
 
 **Status: DESIGN ONLY, PROPOSED.** No purchase, subscription or card is authorised or required by this design. "Verified" means I read the vendor source on 2026-11-22; "To confirm" means I am relying on general knowledge and the owner or IT should confirm before depending on it. A free trial is never treated as a free solution.
 
+**Amendment A2, decision resolution (2026-11-22):** decisions 22 to 25 are recorded as provisional direction (Microsoft 365 for the executable, Netlify for the portal only; legacy generator in the repository only; signed data-only catalogue updates by HTTPS and import; separate catalogue and release signing identities). See `PHD-3.0-RELEASE-ARCHITECTURE.md` and `PHD-3.0-DECISION-REGISTER.md`.
+
 **Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the only primary downloadable product; the portal gives access to that real executable, never a generated script; PowerShell is internal-only; the helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and not presented as 3.0. Zero cost unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
 
 ## 1. Register
@@ -22,9 +24,11 @@
 | Windows built-in signing tools (self-signed or internal CA) | Authenticode for tests and managed machines | Part of Windows | 0 | **Not publicly trusted** | Existing |
 | Git and GitHub (existing) | Source, reviews, history | Existing account | 0 | **Plan not known to me.** Private-repo features such as branch protection and Actions minutes depend on the plan | To confirm plan |
 | GitHub Actions | Optional CI | Allowance on the existing plan | 0 within allowance | Not required: tests run locally. Do not enable anything that needs a card | To confirm |
-| Netlify (existing) | Static portal | Credit-based **Free plan: 300 credits per month, hard limit, no auto-recharge**; production deploy 15 credits; web bandwidth 20 credits per GB; form submissions not metered | 0 | When credits run out the page does not say what happens to sites (check the billing FAQ); **serving `PHD-Installer.exe` from here has a cost model in section 6** (bandwidth is 20 credits per GB); no confirmed site password or login on the free plan | **Verified** (Netlify credit-based plan docs); behaviour at limit and card requirement **to confirm** |
-| GitHub Releases (existing) | Possible host for the executable | Existing account | 0 | Private-repository release downloads need a GitHub login and plan features are unknown to me; per-file size limits to confirm | To confirm |
-| Existing Microsoft 365 storage (SharePoint/OneDrive) | Possible host for the executable | Existing licence | 0 | Sharing rules and external access depend on PHD's tenant settings | To confirm |
+| Netlify (existing) | **Static portal and download page only** | Credit-based Free plan (**verified 2026-11-22**): 300 credits per month, no add-on credits on Free, production deploy 15 credits, bandwidth 20 credits per GB | 0 | **Sites pause when credits run out** (visitors see "Site not available"; no new production deploys) until the next billing cycle or an upgrade. Per-file size limit not stated on the pages I read. Not used for the binary (section 6, release architecture 9) | Verified |
+| GitHub Releases (existing) | Alternative host for the executable | Existing account | 0 | **Verified:** each release file under 2 GiB, up to 1,000 assets, no total release size limit, no bandwidth limit stated. **Not verified:** whether a private repository's assets can be downloaded without a GitHub account (assume an account with read access is needed); plan features | Alternative; to confirm |
+| Existing Microsoft 365 storage (SharePoint/OneDrive) | **Recommended host for `PHD-Installer.exe`** (provisional, gated) | Existing licence | 0 | **Verified:** 250 GB per file; storage 1 TB base plus 10 GB per licence on most plans; recycle bin counts toward storage; path limit 400 characters; administrators can block file types; sharing is limited by the most restrictive of tenant and site settings; "Anyone" links can be disabled. **Not verified (PHD IT must confirm, gates V-M1 to V-M8):** actual sharing settings, Conditional Access for new devices, `.exe` policy, download reliability, audit | Provisional |
+| Windows Authenticode self-signed or internal certificate | Zero-cost development and test signing of the exe | Built-in Windows or .NET tooling | 0 | **Not publicly trusted:** SmartScreen treats self-signed like unsigned (verified); Smart App Control's treatment of internal certificates is not stated by Microsoft's page (test) | Existing; behaviour to test |
+| App Control for Business / AppLocker | Possible fleet trust route **only if PHD already operates it** | Part of Windows | 0 if existing | Rules can trust publisher, publisher plus file name and version, or hash; organisation PKI is a listed certificate source; needs deployment to each managed endpoint; **not proposed for introduction** | Optional; to confirm |
 | Mermaid | Diagrams in docs | MIT | 0 | | To confirm |
 | Node.js and jsdom | Existing portal tests | Open source | 0 | | Existing |
 | BitLocker To Go | Encrypting removable storage for the signing key | Part of some Windows editions | 0 | Not on every edition | To confirm; else another free strong encryption |
@@ -52,7 +56,7 @@ A small serverless function on the existing Netlify account fits within the cred
 
 Two things can quietly stop being free: the Netlify allowance (a deploy costs 15 credits; do not auto-deploy on every commit) and the GitHub plan features. The register should be re-checked at each phase exit.
 
-## 6. Cost model for serving `PHD-Installer.exe` (Amendment A2)
+## 6. Cost model for serving `PHD-Installer.exe` from Netlify (alternative only; Amendment A2)
 
 The executable's size has **not been measured** (no build exists), so the numbers below are a formula and an illustration, not a forecast. Netlify Free plan facts (verified from Netlify's docs): 300 credits per month, hard limit, no recharge; 20 credits per GB of bandwidth; 15 credits per production deployment.
 
@@ -65,3 +69,7 @@ The executable's size has **not been measured** (no build exists), so the number
 | 200 MB | about 3.9 | about 65 |
 
 What Netlify does when credits run out and any per-file size limit are **not confirmed**. If the technician pool is small this may fit; if not, link to an IT-controlled host instead (decision 22). Re-check once a real size exists (acceptance test AT-D9). Nothing is deployed or purchased by this design.
+
+### 6.1 Exposure, not just average cost (A2 decision resolution)
+
+On the Free plan the real risk is not the monthly average but **who can spend the credits**. A public download URL on Netlify can be requested by anyone and repeatedly: about 125 downloads of an illustrative 100 MB file would use the month's credits, and the whole portal then **pauses and cannot be redeployed** until the next cycle, so a revocation notice could not be published. The recommended arrangement keeps the binary in Microsoft 365 (sign-in required) so that Netlify serves only kilobytes: about 0.001 credit for a 50 KB catalogue fetch (size in GB times 20). Cost to PHD stays zero in both arrangements; the difference is blast radius. See release architecture section 9.

@@ -74,6 +74,19 @@ For each row the **same scenario** runs against the Phase 2B mock suite and the 
 | **AT-D8** | The elevated helper, whichever form is chosen, is not technician-facing: its only visible element is the UAC dialog; the technician interacts with one PHD Installer window throughout | W |
 | **AT-D9** | Serving the executable stays within the zero-cost allowance: measured exe size and the credit estimate in the register are recorded before any deploy decision | Review |
 
+**Added by the A2 decision resolution:**
+
+| ID | Test | Kind |
+|---|---|---|
+| **AT-D10** | Windows behaviour of the downloaded exe on a clean Windows 11 image: SmartScreen, Smart App Control (evaluation and enforcement), UAC publisher text, for unsigned and self-signed builds; Mark-of-the-Web warning after a Microsoft 365 browser download; results recorded, nothing assumed | W |
+| **AT-D11** | Microsoft 365 gates V-M1 to V-M8: sharing scope, library permissions, technician sign-in on a freshly imaged machine, `.exe` not blocked, repeated downloads match the hash, version history and audit available | IT checklist |
+| **AT-D12** | Authenticity: a tampered exe, a wrong-hash exe and a revoked-version exe are each reported as a mismatch by the hash procedure and by the verify function | U + W |
+| **AT-D13** | Rollback: manifest with lower `sequence` refused; catalogue with `minAppVersion` above the running version blocks provisioning; expired bundle blocks provisioning but the exe still starts | U + W |
+| **AT-D14** | Key separation: a catalogue signature presented as a release manifest (and the reverse) is rejected on `purpose` and `keyId`; no private key or key file exists in the repository, portal folder or application (static scan) | S + U |
+| **AT-D15** | Catalogue update: HTTPS retrieval and manual import both pass through the same verifier; tampered, expired, lower-sequence and unknown-schema files are refused; the app never fetches or launches code | U + W |
+| **AT-D16** | Legacy exclusion: the publish folder of the 3.0 portal contains none of the Phase 2B generator or engine files and no `.cmd`, `.bat` or `.ps1` | S |
+| **AT-D17** | Helper integrity drill: swap the exe, a planted DLL and (if the separate-helper form is chosen) the extracted helper; each is detected or ignored as designed; record what is **not** prevented | W |
+
 ## 4A. Mandatory: single-window installation experience (AT-M)
 
 Ten gates (M1 to M10) are the owner's acceptance criteria verbatim in substance; M11 to M17 protect the same experience.

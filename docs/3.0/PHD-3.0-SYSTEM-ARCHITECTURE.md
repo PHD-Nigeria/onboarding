@@ -43,7 +43,9 @@ Two statements the rest depends on:
 
 ## 2B. Distribution, bundle freshness and offline use (Amendment A2)
 
-**Getting the executable.** The portal's download page presents `PHD-Installer.exe` with its version, SHA-256, size, release date, signature status and release notes, from a **signed release manifest** (schemas 7C). Where the file itself is hosted is a decision (22): Netlify directly, a link to an IT-controlled location (an existing GitHub release or existing Microsoft 365 storage, if permitted), or both. The page is a convenience; the trust anchor is the hash in the signed release manifest checked against the file, not the page.
+**Getting the executable.** The portal's download page presents `PHD-Installer.exe` with its version, SHA-256, size, release date, signature status and release notes, from a **signed release manifest** (schemas 7C). Where the file is hosted (decision 22, provisional and gated): **the executable is distributed from existing Microsoft 365 storage; Netlify hosts only the static portal and download page.** Netlify binary hosting and GitHub Releases remain documented alternatives (release architecture 2 and 9). The Phase 2B generator stays in the repository only and is excluded from the published portal (decision 23). The page is a convenience; the trust anchor is the hash in the signed release manifest checked against the file, not the page.
+
+**Releases:** the full release chain, signing identities (separate catalogue and release-manifest keys), rollback and revocation are in `PHD-3.0-RELEASE-ARCHITECTURE.md`.
 
 **Bundle freshness without making the exe expire.** The signed catalogue bundle expires (proposed 30 days) but the executable must not become useless with it. So:
 1. The exe carries an **embedded signed bundle** (valid at build time) and works offline.

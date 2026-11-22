@@ -4,6 +4,8 @@
 
 **Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the only primary downloadable product; the portal gives access to that real executable, never a generated script; PowerShell is internal-only; the helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and not presented as 3.0. Zero cost unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
 
+**Amendment A2, decision resolution (2026-11-22):** decisions 22 to 25 are recorded as provisional direction (Microsoft 365 for the executable, Netlify for the portal only; legacy generator kept in the repository only; signed data-only catalogue updates by HTTPS and import; separate catalogue and release signing identities). See `PHD-3.0-RELEASE-ARCHITECTURE.md` and `PHD-3.0-DECISION-REGISTER.md`. Threats T18 to T21 are new.
+
 ## 1. Assets and principals
 
 | Asset | Why it matters |
@@ -52,12 +54,17 @@
 | T15 | **Dashboard misinformation** | A process running as TECH connects to the pipe first or injects events so the dashboard shows false success | Pipe DACL and client identity check; one client; the UI validates every event against the schema; the **admin log and sanitised summary written by the helper are the record of truth** and the final screen cross-checks against them, flagging any discrepancy | A malicious TECH process can still mislead the on-screen display until the cross-check |
 | T16 | **Event flooding or oversized messages** | Exhaust the UI or helper | Size and rate caps both ways; bounded queues; helper ignores anything beyond the two permitted UI messages | Denial of the display only; installs are unaffected |
 | T17 | **Portal serves a malicious executable** | Attacker with Netlify or hosting access replaces `PHD-Installer.exe` or the page | Hash and size come from the **signed release manifest**; technicians or IT compare the downloaded file's SHA-256 with the manifest (built-in `certutil -hashfile` is enough); the executable on first run in a managed environment is subject to publisher or hash rules; hosting location may be an IT-controlled store rather than the portal; Netlify 2FA, deploys from the protected branch | A technician who skips the hash check on an unsigned (not publicly trusted) executable can be fooled. Zero cost cannot provide public trust |
+| T18 | **Executable or embedded helper replaced or tampered before or during elevation** | Swap in a user-writable folder; planted DLL; copy-then-launch race; replay of an old vulnerable exe | One exe, two modes (no extraction); hash and Authenticode checks; write-denied open handle if a separate helper is used; restricted DLL search; `minAppVersion` and `revoked` for old builds (release architecture 6, 8) | The first elevated stage still starts from the file the technician launched; substitution is detected, not prevented (decisions 26, 27) |
+| T19 | **Release rollback or manifest replay** | Old release or old manifest presented as current | Monotonic `sequence`, `revoked`, IT archive, signed `purpose` (release architecture 8) | State reset on a re-imaged machine returns to the embedded floor |
+| T20 | **Microsoft 365 release library mis-shared or compromised** | "Anyone" link left on; wrong write permissions | Dedicated library, release-manager-only writes, tenant sharing review (gates V-M1, V-M2, V-M8); the hash in the signed manifest does not depend on the library | A compromised release manager account can upload a file; the signed hash still exposes a mismatch if the offline signer is not also compromised |
+| T21 | **Key confusion** between catalogue and release signatures | Catalogue signature replayed as a release manifest or the reverse | Separate keys, distinct `keyId` prefixes, signed `purpose` | None new |
 
 ## 4. Signed catalogue and manifest design (summary; formats in the schemas document)
 
 - The bundle is one JSON file (`catalogue-bundle.json`) with a detached signature file. The signature is over the **exact bytes** of the file, so no canonicalisation ambiguity exists.
 - ECDSA P-256 with SHA-256, using .NET's built-in cryptography (no package dependency, no cost). Up to two pinned public keys in the app and helper (current and next); each signature names a `keyId`.
 - The bundle carries `schemaVersion`, `bundleVersion`, `sequence` (monotonic integer), `issuedAt`, `expiresAt`, the catalogue, the profiles and policy values.
+- **Two signing identities (decision 25):** catalogue key (`phd-catalogue-key-N`, `purpose: phd-catalogue-bundle`) and release-manifest key (`phd-release-key-N`, `purpose: phd-release-manifest`). A verifier refuses a file whose signed `purpose` or `keyId` prefix does not match its role. Private keys stay offline and outside the repository, portal, Microsoft 365 and application. Full detail: `PHD-3.0-RELEASE-ARCHITECTURE.md` sections 4 and 5.
 - The provisioning **request** (technician, device label, profile, selected IDs, bundle hash and sequence) is a record for audit and for the helper to validate. It is not an authorisation. Authority comes only from the signed bundle.
 
 ## 5. TECH/ADMIN trust boundary and the launch problem
@@ -77,7 +84,8 @@ This is a **documented limitation**, not a solved problem, at zero cost. With a 
 |---|---|---|
 | Development builds | Unsigned, marked `unsigned-development` everywhere | Isolated test machines only (M1c) |
 | Isolated test and managed fleet | Self-signed or **PHD internal CA** code-signing certificate (free, created with built-in Windows or .NET tooling); thumbprint pinned in the bundle verification and published out of band; on managed machines add it to Trusted Publishers through the management tool PHD already has | **Not publicly trusted.** SmartScreen warnings and "unknown publisher" remain on unmanaged machines. **Windows 11 Smart App Control may block it entirely** (to be tested on a clean image) |
-| Catalogue signing | ECDSA key independent of the Authenticode certificate | Software key |
+| Catalogue signing | ECDSA key independent of the Authenticode certificate and of the release-manifest key | Software key |
+| Release-manifest signing | Separate ECDSA key (`phd-release-key-N`), offline | Software key; verifies the hash of the executable, not publisher trust |
 | Public trust | **Not available at zero cost.** Free signing offered by SignPath Foundation is limited to open-source projects with an OSI licence and no proprietary components (verified on its terms page), so it does not fit a private internal tool | Accepted limitation; document, do not hide |
 
 **Key protection without paying:** generate the key on an offline Windows machine; store it as a password-protected key file on encrypted removable storage (BitLocker To Go if the edition supports it, else another strong free encryption); two custodians (IT head and a named deputy), sealed copy of the passphrase; sign only on the offline machine; keep an append-only signing record (date, who, bundle hash, sequence). If PHD **already owns** a hardware token that can store a non-exportable key, use it. **Do not buy one.** The browser and repository never receive the key.
@@ -98,5 +106,8 @@ Hostile inputs for pipe messages and bundle files (oversize, unknown fields, wro
 4. **Portal login and per-user access control** on the free hosting tier (not verified as available; assume not).
 5. **Cross-device single-use request tracking.**
 6. **Prevention of helper substitution** when the app runs from a user-writable folder (only detection and procedure).
+
+7. **Windows publisher trust for the executable:** Smart App Control and SmartScreen treat a self-signed certificate as untrusted (SmartScreen table verified; Smart App Control's treatment of internal certificates is not stated by Microsoft's page and must be tested).
+8. **Login-protected download on the free portal:** the executable is therefore kept in Microsoft 365, not on Netlify.
 
 Each is documented with the free alternative used and its limitation; none is replaced by a weaker silent shortcut.

@@ -4,6 +4,8 @@
 
 **Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
 
+**Amendment A2, decision resolution (2026-11-22):** decisions 22 to 25 are recorded as provisional direction (Microsoft 365 for the executable, Netlify for the portal only; legacy generator in the repository only; signed data-only catalogue updates by HTTPS and import; separate catalogue and release signing identities). See `PHD-3.0-RELEASE-ARCHITECTURE.md` and `PHD-3.0-DECISION-REGISTER.md`.
+
 **Amendment A1 (2026-11-22):** the dashboard (sections 3.1 to 3.6), the orchestration model (4.0) and the packaging statement in section 2 are new or changed. The product is `PHD-Installer.exe`; the single-window live installation experience is a mandatory acceptance requirement.
 
 ## 1. Solution layout (new projects, added in later phases)
@@ -38,6 +40,18 @@ Dependencies point inwards: App and Elevation reference Engine, Catalogue, Repor
 | Elevated helper | A mode of the same executable (recommended) or a separate signed helper embedded in it and operating behind the one window (see elevation design 2A) |
 
 **Rule.** The product contains no `.cmd`, `.bat` or `.ps1` that a technician is told to run, and it does not generate or download such files.
+
+## 2B. Catalogue updates, release checks and update channels (A2 decision resolution)
+
+| Capability | Design |
+|---|---|
+| Catalogue sources | Embedded bundle, imported signed file, HTTPS GET of the signed bundle and detached signature from the portal's static files; data only |
+| Verification order | Signature under a pinned catalogue key and signed `purpose` -> schema version -> expiry -> rollback sequence (floor = embedded sequence and release `minBundleSequence`) -> semantic rules. Any failure keeps the previous valid bundle |
+| Old executable | A bundle's `minAppVersion` above the running version blocks provisioning with "Get the current PHD Installer from the portal" |
+| Executable updates | **None.** No self-update, no download or launch of code by the app. A new release is downloaded by the technician through the portal |
+| Verify a download | Optional screen: choose another `PHD-Installer.exe`, the app reads the signed release manifest with the pinned release key and reports match or mismatch of SHA-256, size and revoked status. It never runs the file |
+| Helper | Mode of the same executable (recommended). If a separate embedded helper is chosen: copy to an admin-only folder, check build-time hash and Authenticode signature, open with writes denied, keep the handle open, launch that file; no file from the application folder is loaded |
+| Network use | Only the catalogue GET, with a short timeout, no identifiers; failure is silent for provisioning because the embedded or imported bundle is used |
 
 ## 3. Application flow and screens
 

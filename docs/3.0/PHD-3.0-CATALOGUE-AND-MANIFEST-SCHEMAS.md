@@ -2,6 +2,8 @@
 
 **Status: DESIGN ONLY, PROPOSED.**
 
+**Amendment A2, decision resolution (2026-11-22):** decisions 22 to 25 are recorded as provisional direction; this document gains `purpose`, `minAppVersion` and release-manifest rollback fields (section 7B2). See `PHD-3.0-RELEASE-ARCHITECTURE.md` and `PHD-3.0-DECISION-REGISTER.md`.
+
 **Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
  Examples use only the six approved applications and values already present in registry 1.1. **No package ID, installer URL, hash or version has been invented.** Fields that need evidence are `null` with an explicit status. Nothing here changes the Phase 2B registry.
 
@@ -225,6 +227,13 @@ Every event is one JSON object with a strictly validated shape. The dashboard re
 
 The Phase 2B per-application fields (start, finish, duration, status, reason, attempts, history, exit code, versions, restart flag, `Timeout`) are kept, with `verification` reported separately: `{ method, strength, found }`, where `strength` is `both`, `executable` or `registration` as in Phase 2B. The result also records the UI state reached (`uiState`). The session record carries start, finish and total duration. The final report contains **one entry per selected application**, including skipped, cancelled and not-started ones (acceptance test AT-M9).
 
+## 7B2. Fields added by the A2 decision resolution
+
+- **Catalogue bundle:** `purpose` (fixed text `phd-catalogue-bundle`, inside the signed bytes) and `minAppVersion` (the lowest executable version allowed to provision; an older executable blocks provisioning). `keyId` must start with `phd-catalogue-key-`.
+- **Release manifest:** `purpose` (`phd-release-manifest`), `keyId` starting `phd-release-key-`, `sequence` (monotonic), `minBundleSequence`, `revoked` (array of `{ version, sha256, reason }`), `previous` (`{ version, sha256 }`). The `locations` entries may point to the Microsoft 365 release library; a location is never a script.
+- A verifier rejects a file whose `purpose` or `keyId` prefix does not match the role, so a catalogue signature can never validate a release manifest and the reverse.
+- These fields are design proposals; no bundle or manifest has been issued.
+
 ## 7C. Release manifest (signed), schema 1
 
 Describes the downloadable product so the portal page and the application can both check the file. It is signed like the catalogue bundle (exact bytes, detached ECDSA signature; the same key or a separate release key is a custody decision).
@@ -232,6 +241,12 @@ Describes the downloadable product so the portal page and the application can bo
 ```json
 {
   "schemaVersion": 1,
+  "purpose": "phd-release-manifest",
+  "keyId": "phd-release-key-1",
+  "sequence": 1,
+  "minBundleSequence": 1,
+  "revoked": [],
+  "previous": null,
   "product": "PHD-Installer",
   "version": "3.0.0-design",
   "file": "PHD-Installer.exe",
