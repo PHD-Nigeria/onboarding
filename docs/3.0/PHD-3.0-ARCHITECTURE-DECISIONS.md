@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Architecture Decisions
 
+**Amendment A1 (2026-11-22):** ADR-3-04, ADR-3-06 and ADR-3-15 are **revised**; ADR-3-17 to ADR-3-23 are **new**; decisions 2 and 3 in section 3 are replaced and 16 to 21 added.
+
 **Status: DESIGN ONLY. Every ADR below is PROPOSED, not accepted.** Accepting means the owner approves it in writing. Carried-forward owner decisions (D1 to D8, M1a to M3a, decisions 1 to 5, restrictions) remain in force and are listed in `docs/DECISIONS.md`.
 
 ## 1. Proposed decisions
@@ -9,9 +11,9 @@
 | ADR-3-01 | Target **.NET 10 LTS** | .NET 8 and 9 end support 10 Nov 2026 (verified); 10 supported to Nov 2028 | .NET 8, .NET 9 | Proposed |
 | ADR-3-02 | **WPF**, self-contained win-x64 | Mature, free, Windows-only is acceptable, no runtime needed on fresh laptops | WinUI 3 (packaging and signing demands), MAUI (not needed), Electron (size, another runtime) | Proposed |
 | ADR-3-03 | Build with **VS Code and the .NET SDK**; do not assume Visual Studio Community or C# Dev Kit | Community licence restricts enterprise-size organisations (verified); Dev Kit licence to confirm | Visual Studio Community | Proposed, **needs licence confirmation** |
-| ADR-3-04 | **Embed-then-port** engine strategy | Windows behaviour of Phase 2B is unproven; avoid rewriting on assumptions; keep one authority per capability | Rewrite immediately in C#; keep PowerShell forever | Proposed |
+| ADR-3-04 | **Revised A1: port the orchestration first; Phase 2B PowerShell stays frozen as reference, conformance oracle and fallback.** Phase 0 Windows validation still precedes porting | The live dashboard needs per-app states, timestamps, structured events, cancellation and timeouts that the PowerShell engine does not emit and must not be changed to emit; parsing its console text is fragile | Embed-then-port (withdrawn: cannot deliver live states honestly); keep PowerShell forever | Proposed |
 | ADR-3-05 | **Separate elevated helper** started through UAC `runas`; helper revalidates every request | Smallest privileged surface; app never sees credentials | In-process elevation of the whole UI; credential prompt inside the app (rejected permanently) | Proposed |
-| ADR-3-06 | **Named pipe** with ACL for sanitised progress, built after a simpler channel proves out | Better experience; complexity added only with Windows evidence | Pipe from day one; no live channel | Proposed (needs decision) |
+| ADR-3-06 | **Revised A1: named pipe with ACL carrying structured live events is mandatory**; plus a sanitised session snapshot for re-attach and cross-check | Single-window live monitoring cannot be met by files or a final report alone | "Pipe later" (withdrawn); no live channel (rejected) | Proposed |
 | ADR-3-07 | **Static portal, no backend** | Nothing in the first release needs one; avoids storing personal data and running a service | Next.js with a database; serverless audit collection | Proposed |
 | ADR-3-08 | **Signed catalogue bundle**: ECDSA P-256 detached signature over exact bytes, pinned keys (two), `keyId`, `sequence`, `expiresAt` | Zero cost, built-in crypto, no canonicalisation | Unsigned JSON on Netlify; JWS with extra libraries | Proposed |
 | ADR-3-09 | The **request is not an authorisation**; authority is the signed catalogue | A static portal cannot sign per request; replay is harmless because installs are idempotent and approved-only | Per-request signatures (needs backend or online key) | Proposed |
@@ -20,8 +22,15 @@
 | ADR-3-12 | **No self-update** in the app | Unauthorised-update threat; distribution is IT's job | Auto-update | Proposed |
 | ADR-3-13 | `vendor-installer` method **defined but disabled** | Needed as a fallback for WinGet gaps, but D3 controls and per-app evidence are missing; no URL or hash exists for any current app | Enabling generic URL installs (violates D3) | Proposed |
 | ADR-3-14 | **Additive repository structure**, nothing moved yet; `site/` stays the Netlify publish folder | Moving it changes deployment configuration | Reorganise now | Proposed |
-| ADR-3-15 | Keep the Phase 2B generator working until the desktop pilot passes | One-file `.cmd` is the fallback and the validation vehicle | Remove it at once | Proposed |
+| ADR-3-15 | **Revised A1:** the Phase 2B generator is a **legacy, controlled fallback only**; it never defines the 3.0 experience and is not offered as the primary route | Owner requirement; still useful as fallback and validation vehicle during migration | Remove it at once | Proposed |
 | ADR-3-16 | Carry forward: AnyDesk restricted to IT Support; IT administrator sole approver; install missing apps only; Office never uninstalled or replaced; the six applications unchanged | Owner rules | n/a | Carried forward |
+| ADR-3-17 | **Product experience: native `PHD-Installer.exe`, one window, live per-application dashboard** is a mandatory acceptance requirement (AT-M) | Owner's critical requirement | CMD or PowerShell as the primary experience | Proposed (owner requirement) |
+| ADR-3-18 | **One executable, two modes** (`PHD-Installer.exe` UI mode and `--elevated-helper` mode); a second executable is the alternative | Matches "distributed as PHD-Installer.exe"; one hash to publish | Two executables | Proposed (needs decision) |
+| ADR-3-19 | **Sequential install queue by default**; only read-only preparation may overlap, and only after Windows evidence | Windows Installer one-transaction limit, ordering, machine-wide state | Parallel installs | Proposed (D-SEQ) |
+| ADR-3-20 | **No invented progress**: percentages and byte counts only when both values come from the source; otherwise operation and elapsed time | Owner requirement; honesty | Estimated progress bars | Proposed |
+| ADR-3-21 | **Cancel never kills an installer**: stop new work, finish or time out the running install, verify, report | Phase 2B never-kill rule | Terminate on cancel | Proposed |
+| ADR-3-22 | **Eleven UI states** map from the Phase 2B statuses and reasons; retryable results become *Retry pending* until the technician retries or finishes | Required states list | New status model | Proposed |
+| ADR-3-23 | **Dashboard is not the record of truth**: helper's admin log and sanitised summary are; the final screen cross-checks | Event stream can be spoofed by a TECH process | Trust events | Proposed |
 
 ## 2. Assumptions the design rests on
 
@@ -35,8 +44,8 @@
 **Blocking Phase 1 sign-off:**
 
 1. Approve the overall architecture (static portal, native app, helper, signed bundle, no backend)?
-2. **Engine strategy:** embed-then-port (recommended) or immediate C# rewrite?
-3. **Progress channel:** file or none first, pipe later (recommended), or pipe from the start?
+2. **Engine strategy (revised A1):** port the orchestration first with the PowerShell engine frozen as reference and fallback (recommended), or another route? Embed-then-port is withdrawn.
+3. **Live event channel (revised A1):** the ACL-protected named pipe is required for the dashboard; confirm, and confirm the sanitised session snapshot for re-attach.
 4. **Visual Studio:** confirm PHD may not rely on Visual Studio Community; confirm VS Code and base C# extension are acceptable (IT or legal to check terms).
 5. **Fallback:** keep the Phase 2B `.cmd` generator as a supported fallback until the pilot passes?
 6. **Product and folder names:** keep `PHD Onboarding` paths and mutex names or move to `PHD Installer`?
@@ -53,6 +62,15 @@
 14. **Smart App Control:** authorise a clean Windows 11 test to learn whether a self-signed app is blocked (part of Phase 0).
 15. **IT provisioning reader SID** (carried from Phase 2B), department list and mapping, brand assets (D8).
 
+**Added by Amendment A1:**
+
+16. **One executable or two** (`PHD-Installer.exe` with a helper mode, recommended, versus a separate helper executable)?
+17. **Office setup window (D-ODT):** keep Microsoft's setup window visible (current Phase 2B setting, honest about the one exception to "one window") or hide it and show elapsed time only (changes Phase 2B Office behaviour, so needs your decision)?
+18. **Sequential installs by default (D-SEQ):** confirm; allow overlap of read-only preparation after Windows evidence?
+19. **Application icons:** will IT supply permitted icon files, or keep the neutral monogram tiles until brand assets (D8) arrive?
+20. **Single-file packaging:** if self-extraction at start-up proves unsafe for the elevated process, accept a protected side-file layout launched through `PHD-Installer.exe`?
+21. **UI stall threshold** for AT-M6 (proposed 250 ms) and the heartbeat interval (proposed 5 seconds).
+
 ## 4. Unresolved technical issues (not decisions, but open)
 
 | Issue | Why it matters | Resolved by |
@@ -66,6 +84,10 @@
 | Helper substitution when run from user-writable folders | Elevation integrity | Distribution procedure; AT-S8 |
 | Self-contained app size and startup time | Distribution | Phase 2 measurement |
 | Smart App Control and SmartScreen behaviour for a non-public certificate | Pilot feasibility | AT-0.2, AT-S9 |
+| Single-file self-contained WPF publish may extract native files at start-up | Elevated process must not load user-writable files | AT-M17, Phase 2 |
+| What WinGet output reliably exposes (phases, byte counts) when redirected | Whether any download progress can be shown | Windows tests before any parsing |
+| Installers that ignore silent switches or show windows (HP Support Assistant, Office setup window) | "One window" cannot be promised without evidence | AT-M10 |
+| UI responsiveness under heavy event rates and slow machines | Mandatory acceptance gate | AT-M6 |
 | Sequence rollback on freshly imaged machines | Replay protection | Documented limit; expiry |
 
 ## 5. Review triggers

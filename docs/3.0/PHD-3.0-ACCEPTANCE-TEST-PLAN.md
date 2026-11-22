@@ -1,6 +1,8 @@
 # PHD Installer 3.0: Acceptance Test Plan
 
-**Status: DESIGN ONLY, PROPOSED.** No test in this plan exists yet except where marked **(exists)**. Rule that carries over from Phase 2B: **Linux or mocked results are never presented as Windows evidence.** A "Windows" test passes only with recorded evidence from a real machine.
+**Status: DESIGN ONLY, PROPOSED.** No test in this plan exists yet except where marked **(exists)**.
+
+**Amendment A1 (2026-11-22):** the **single-window installation experience (series AT-M, section 4A) is a mandatory acceptance requirement.** PHD Installer 3.0 cannot be accepted unless AT-M1 to AT-M10 pass on Windows with evidence. Rule that carries over from Phase 2B: **Linux or mocked results are never presented as Windows evidence.** A "Windows" test passes only with recorded evidence from a real machine.
 
 Test kinds: **U** unit (fake probes), **I** integration (real components, no Windows), **S** security (hostile input), **W** Windows (real device, manual or scripted, evidence kept). Folders follow the proposed `tests/{unit,integration,security,windows}`. Tooling: xUnit, Pester (Windows PowerShell 5.1 ships an older Pester; the free current one can be installed), built-in Windows tools, the existing diagnostic scripts, the existing Node tests for the portal. All free.
 
@@ -51,10 +53,34 @@ For each row the **same scenario** runs against the Phase 2B mock suite and the 
 | AT-E7 | No usable WinGet: WinGet apps Skipped with remedy; the tool never installs WinGet | U |
 | AT-E8 | Exit codes 0, 1, 2, 3 | U |
 | AT-E9 | Report schema 3 conformance and sanitised report allow-list (exact key list) | U |
-| AT-E10 | On a real machine: Chrome-only provisioning through the helper (TECH + ADMIN) installs and verifies | W |
+| AT-E10 | On a real machine: Chrome-only provisioning through the helper (TECH + ADMIN) installs and verifies, observed in the single dashboard window (also counts toward AT-M) | W |
 | AT-E11 | On a real machine: all six apps in the controlled environment, durations recorded against 15/20/30/90 minute limits | W |
 | AT-E12 | On a real machine: second run reports *Already installed and verified* for every app and runs no installer | W |
 | AT-E13 | On a real machine: existing Microsoft 365 is left untouched and reported | W |
+
+## 4A. Mandatory: single-window installation experience (AT-M)
+
+Ten gates (M1 to M10) are the owner's acceptance criteria verbatim in substance; M11 to M17 protect the same experience.
+
+| ID | Test | Kind |
+|---|---|---|
+| **AT-M1** | A native **`PHD-Installer.exe`** (a PE executable, not a script) launches the graphical interface on double-click; no console window appears; no CMD or PowerShell file is downloaded or run by the technician | W |
+| **AT-M2** | With all six applications selected, **all six appear in one window**, one row each; the technician needs no other window | W + U |
+| **AT-M3** | Each application has an **independently tracked state**: run a session where one succeeds, one fails, one is skipped and one is already installed; the rows show different states at the same time; all eleven states are reachable and displayed correctly (simulated engine for those that are hard to provoke) | W + U |
+| **AT-M4** | **Installation start and completion times** are captured for every application and match the admin log timestamps | W + U |
+| **AT-M5** | **Individual durations and the overall session duration** are calculated correctly (fake clock in unit tests; comparison with the log on Windows) | U + W |
+| **AT-M6** | The **interface remains responsive** during installation: drag, resize, scroll and expand rows work throughout; a UI-thread stall monitor records no block longer than a threshold to be agreed (proposed 250 ms); a flood of events does not freeze the window | W + U |
+| **AT-M7** | **Verification is reported independently**: an installer that exits 0 but leaves no app shows *Installed but verification failed*; the row shows the installer outcome and the verification result separately | U + W |
+| **AT-M8** | **Failed installations show useful reasons**: every reason code maps to a plain-language message and a next action; no stack trace or path appears on screen | U + W |
+| **AT-M9** | **The final report records every application's outcome**, including skipped, cancelled and not started: number of entries equals number selected; the admin report, sanitised report and final screen agree | U + W |
+| **AT-M10** | During a six-application session, **no separate console, PowerShell or CMD window appears**. Any installer-owned window (for example Microsoft's Office setup window under decision D-ODT, or an installer that ignores silent switches) is recorded as an exception with a screen recording; none is hidden from the record | W |
+| AT-M11 | **No invented progress**: rows for methods without measurable progress show operation and elapsed time and no percentage or byte count (unit test with events lacking measurements; Office row on Windows) | U + W |
+| AT-M12 | **Cancel**: queued apps become Skipped (`cancelled-by-technician`); the running install is not killed, finishes or times out, and is verified; report is complete | U + W |
+| AT-M13 | **UI closed mid-session**: the helper completes; relaunching the app re-attaches or shows the finished summary | W |
+| AT-M14 | **Helper silent**: heartbeat stops, the UI shows "helper not responding" and does not kill anything | U |
+| AT-M15 | **Sequential execution**: at most one installer runs at a time by default; timeout limit and time remaining are displayed | U + W |
+| AT-M16 | **Dashboard honesty**: the final screen cross-checks against the helper's own summary and flags any discrepancy (spoofed or lost events) | U + W |
+| AT-M17 | **Packaging**: `PHD-Installer.exe` start-up does not leave files a standard user can modify in a location an elevated process loads from (single-file self-extraction check); the open issue in the technical design is closed with evidence | W |
 
 ## 5. Elevation and TECH/ADMIN (X)
 
@@ -117,4 +143,4 @@ For each row the **same scenario** runs against the Phase 2B mock suite and the 
 
 ## 10. Exit rule
 
-A phase exits only when its tests have run and their evidence is filed. A control with no Windows evidence is described as "designed, not proven".
+A phase exits only when its tests have run and their evidence is filed. A control with no Windows evidence is described as "designed, not proven". **Acceptance of PHD Installer 3.0 additionally requires AT-M1 to AT-M10 on Windows.**

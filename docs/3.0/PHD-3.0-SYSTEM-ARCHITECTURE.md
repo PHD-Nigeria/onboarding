@@ -4,6 +4,8 @@
 
 Date: 2026-11-22. Design branch `design/phd-installer-3.0` (from `phase-2b/installer-reliability` at `78f6d89`).
 
+**Amendment A1 (2026-11-22):** the product is a native **`PHD-Installer.exe`** with a **single-window live installation dashboard** (section 2A). The CMD generator is Phase 2B legacy and a controlled fallback only. This amendment also changes two earlier proposals: the live progress channel is now mandatory (it was "later"), and the engine strategy no longer starts by embedding the PowerShell engine (see the migration matrix). Full list: `PHD-3.0-AMENDMENT-1-CHANGE-RECORD.md`.
+
 ## 1. Objective and hard constraints
 
 A Ninite-style corporate provisioning platform for PHD Nigeria: a **native Windows desktop application** ("PHD Installer") plus a **web management portal**. Technicians pick a department profile, review approved applications, authorise with a separate ADMIN account through UAC, and get verified installs, protected logs and structured reports.
@@ -14,9 +16,9 @@ Constraints that shaped every choice: **zero additional cost** (no purchase, no 
 
 | Layer | Recommendation | Cost |
 |---|---|---|
-| Desktop UI | C#, **.NET 10 LTS**, WPF, self-contained | 0 |
-| Installation engine | Phase 2B logic **reused first** (embedded and driven by C#), then ported module by module to C# behind interfaces, with the Phase 2B scenarios as conformance tests | 0 |
-| Elevation | Separate small **elevated helper** (`PHD.Installer.Elevation.exe`) started through Windows UAC (`runas`); the helper **re-validates every request itself** against a signed catalogue; **named pipe** with restrictive ACL for sanitised progress | 0 |
+| Desktop UI | C#, **.NET 10 LTS**, WPF, self-contained, delivered as **`PHD-Installer.exe`**; one window is the installation dashboard (per-application rows, live states, timings, summary) | 0 |
+| Installation engine | C# **session orchestrator** in the elevated helper process: per-application state machines, sequential install queue by default, structured events, timeouts, retry, independent verification. Phase 2B **logic and rules are ported** into it (the PowerShell engine stays as reference, conformance oracle and fallback), with the Phase 2B scenarios as conformance tests | 0 |
+| Elevation | Elevated **helper mode of the same `PHD-Installer.exe`** (decision: or a second executable) started through Windows UAC (`runas`); the helper **re-validates every request itself** against a signed catalogue; a **named pipe** with restrictive ACL carries **structured live events** to the dashboard (mandatory) | 0 |
 | Catalogue and manifests | **Static, versioned JSON** bundle (catalogue + profiles) signed **offline** (ECDSA P-256, detached signature, pinned public keys, expiry, sequence number) | 0 |
 | Portal | **Static**, existing HTML/CSS/JS on existing Netlify; **no backend**; audit viewer reads local report files in the browser only | 0 within the free allowance (see register) |
 | Audit | Local protected logs and JSON; sanitised completion reports; technicians hand reports to IT through an existing channel; the portal can *view* them locally | 0 |
@@ -26,6 +28,15 @@ Two statements the rest depends on:
 
 1. **The signed catalogue is the only authority.** The desktop app and the helper accept an install request only if every application ID exists, is `approved` and is eligible in the signed catalogue. A compromised UI, portal or request file can therefore only ask for things IT has already approved.
 2. **Zero cost cannot buy public publisher trust.** The executable will show as "unknown publisher" outside machines that trust PHD's own certificate. That is documented as a limitation, not hidden (see `PHD-3.0-SECURITY-ARCHITECTURE.md` and the zero-cost register).
+
+## 2A. Mandatory product experience (Amendment A1)
+
+1. **Deliverable.** `PHD-Installer.exe`. The technician downloads and launches it; a graphical window opens. It does **not** download, generate or run a CMD file as the experience. The Phase 2B `.cmd` generator is legacy: it may stay as a controlled fallback during migration and does not define 3.0.
+2. **One window.** Every selected application appears as a row in the single installation dashboard. The technician never needs to open command windows, run installers by hand, watch PowerShell sessions, download or run a script, or track results elsewhere.
+3. **Live and independent per application.** Each row has its own state, timings, verification result and outcome (eleven states, in the technical design). Progress percentages appear **only** when the installer exposes measurable progress; otherwise the row shows the current operation and elapsed time.
+4. **Responsive.** The installation runs in a separate process (the elevated helper); the UI thread never waits on an install, and a heartbeat shows whether the helper is alive.
+5. **Honest limits imposed by Windows (not hidden):** the **UAC credential dialog** is a Windows secure-desktop prompt outside the window and cannot be embedded; **Microsoft's own Office setup window** appears if the Phase 2B Office setting `showSetupWindow` is kept (decision D-ODT); some installers may ignore silent switches and show their own window (tested and recorded, not promised away).
+6. **Data path.** Engine (helper, ADMIN) → structured events → ACL-protected pipe → dashboard (TECH). Credentials never travel on it.
 
 ## 3. Components and boundaries
 
@@ -37,7 +48,7 @@ flowchart LR
     REP["PHD.Installer.Reporting (sanitised reports)"]
   end
   subgraph ADMINCTX["Elevated process (ADMIN, via UAC)"]
-    HELP["PHD.Installer.Elevation (helper)"]
+    HELP["Helper mode of PHD-Installer.exe (elevated)"]
     ENG["PHD.Installer.Engine (preflight, install, verify)"]
   end
   subgraph MACHINE["Machine"]
@@ -51,7 +62,7 @@ flowchart LR
   end
   OFFLINE["Offline signing workstation (IT)\nprivate key never online"]
   UI -- "UAC prompt (ADMIN credentials typed in Windows, never seen by app)" --> HELP
-  UI <-- "named pipe, ACL, schema-validated, sanitised events" --> HELP
+  UI <-- "named pipe, ACL, schema-validated: requests down, live per-app events up" --> HELP
   HELP --> ENG --> WG
   ENG --> ODT
   ENG --> LOGS
@@ -117,7 +128,7 @@ ASCII equivalent for the key flow:
 ## 6. Data flows
 
 1. **Release:** IT edits the catalogue by reviewed commit; an approver signs the bundle offline; the signed bundle is committed as static files; the portal and the app both read it.
-2. **Provision:** the app loads the bundle (bundled at build time and/or downloaded), verifies signature, key ID, expiry and sequence; the technician selects a profile and apps; the app asks for elevation; the helper repeats verification and validation; installs run; the helper writes protected logs, a JSON report and a sanitised summary; the UI shows results from sanitised events and the summary.
+2. **Provision:** the app loads the bundle (bundled at build time and/or downloaded), verifies signature, key ID, expiry and sequence; the technician selects a profile and apps; the app asks for elevation; the helper repeats verification and validation, then runs the session orchestrator; for every application the helper emits ordered structured events (state, operation, timestamps, measurable progress only when real) that the dashboard renders live in its single window; the helper writes protected logs, a JSON report and a sanitised summary, and a sanitised session snapshot that lets a restarted UI re-attach.
 3. **Audit:** the sanitised completion report goes to IT by the channel PHD already uses (decision needed); the portal's audit viewer reads such files locally.
 
 ## 7. Assumptions (not verified)
@@ -137,6 +148,8 @@ ASCII equivalent for the key flow:
 | No public code-signing trust | Warnings, possible Smart App Control block | Documented limitation; managed-machine trust; test early |
 | Software private key (no HSM) | Weaker key protection than hardware custody | Offline workstation, encrypted storage, two-person custody; use an already-owned hardware token if one exists; do not purchase |
 | Scope growth ("enterprise-grade") | Cost and complexity | Static portal, no backend, small helper, incremental porting |
+| Single-file `PHD-Installer.exe` may extract native files to a user-writable folder at start | An elevated process loading files a standard user can modify | **Open technical issue**: test self-extraction behaviour of a self-contained single-file WPF publish in Phase 2; if unacceptable, choose between side files in a protected folder and a different packaging (decision) |
+| Live monitoring depends on what WinGet and ODT expose | Some progress cannot be measured | Honest display rule: operation and elapsed time, never invented percentages; measurability tested per method |
 | .NET lifecycle | .NET 8 and 9 reached end of support on 10 November 2026 | Target .NET 10 LTS (supported to November 2028) |
 
 ## 9. Repository structure (evaluation of the proposal)
@@ -145,6 +158,7 @@ The proposed layout is sound as a **target**. Recommendation: adopt it **additiv
 
 - `apps/desktop/*` and `shared/*` are new folders added in the later phases.
 - `apps/portal` should stay as `site/` until the Netlify configuration change is approved, because `netlify.toml` publishes `site/` and moving it changes deployment configuration.
+- The Phase 2B `.cmd` generator is a legacy fallback during migration and **never the primary experience**; its retirement needs approval.
 - `installer/phase-2b-reference/` is the proposed home for the current `installer/`; moving it is deferred until the Phase 2B generator is either retired or kept as a fallback (decision).
 - `tests/{unit,integration,security,windows}` is adopted for new tests; existing tests stay where they are until a move is approved.
 - `docs/{architecture,security,migration,release}` is adopted; the ten 3.0 documents live in `docs/3.0/` for now and are filed into those folders when the structure is approved.

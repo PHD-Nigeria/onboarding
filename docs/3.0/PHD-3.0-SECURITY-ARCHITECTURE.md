@@ -47,6 +47,8 @@
 | T12 | **Unauthorised updates** | Silent self-update or upgrade of installed apps pulls in unapproved code | The app has **no self-update**; new versions are distributed by IT; apps are never upgraded by default (D5); an approved version field controls what may be installed | Version policy choice (pinned versus minimum) is a decision |
 | T13 | **Compromised signing key** | Attacker signs a hostile bundle | Offline key, encrypted at rest, two-person custody, audit record of each signing, 30-day expiry, key IDs and revocation by shipping a new app release with a new pin | Software key is weaker than hardware custody; files already distributed stay valid until expiry |
 | T14 | **Compromised portal or GitHub** | Alter static files, request builder or page | Cannot produce a valid signature; bundle, not portal, is authority; branch protection and reviews; private repository | Portal can show misleading information; users must trust the app's own verification screen |
+| T15 | **Dashboard misinformation** | A process running as TECH connects to the pipe first or injects events so the dashboard shows false success | Pipe DACL and client identity check; one client; the UI validates every event against the schema; the **admin log and sanitised summary written by the helper are the record of truth** and the final screen cross-checks against them, flagging any discrepancy | A malicious TECH process can still mislead the on-screen display until the cross-check |
+| T16 | **Event flooding or oversized messages** | Exhaust the UI or helper | Size and rate caps both ways; bounded queues; helper ignores anything beyond the two permitted UI messages | Denial of the display only; installs are unaffected |
 
 ## 4. Signed catalogue and manifest design (summary; formats in the schemas document)
 
@@ -64,7 +66,7 @@ Controls, in order of preference (none needs money):
 2. Sign the helper and pin the publisher; the UAC prompt then names the publisher for machines that trust PHD's certificate (managed machines). On an unenrolled laptop it shows "unknown publisher"; the technician is trained to confirm the release hash instead.
 3. Helper self-checks (image hash against the signed bundle's expected hash for the release) as a **defence in depth only**: by the time the helper checks itself it is already running, so this detects tampering but cannot prevent a swapped file from executing.
 
-This is a **documented limitation**, not a solved problem, at zero cost.
+This is a **documented limitation**, not a solved problem, at zero cost. With a single `PHD-Installer.exe` the helper is the same file as the UI, so the same limits apply, and the single-file self-extraction question (open issue in the technical design) must be checked for the same reason: an elevated process must never load files a standard user can modify.
 
 ## 6. Zero-cost signing: development, test, and the limit of production trust
 

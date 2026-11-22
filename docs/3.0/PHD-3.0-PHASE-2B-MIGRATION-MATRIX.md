@@ -4,11 +4,15 @@
 
 **Evidence caveat.** Every Phase 2B behaviour below is tested against fakes on Linux only. RD-01 to RD-07 are not run. A "Reuse" or "Adapt" decision carries the Phase 2B assumptions with it; if Windows evidence changes a behaviour, the matrix row changes with it. **Phase 0 (Windows validation) therefore precedes porting.**
 
-## 1. Strategy
+## 1. Strategy (revised by Amendment A1)
 
-1. **Embed first.** The Phase 2B engine, unchanged, is driven by the C# shell (as a resource run in the elevated process or as a script file in the protected run folder). The 3.0 UI, catalogue verification and helper can then be validated on Windows *without* reimplementing proven logic.
-2. **Port second.** Move one module at a time into `PHD.Installer.Engine` behind probe interfaces, proving each with the Phase 2B scenarios as conformance tests, retiring the PowerShell module only when the C# one matches.
-3. **Never both silently.** At every stage there is one authoritative implementation of each capability.
+The earlier plan was "embed the Phase 2B PowerShell engine under the C# shell first". **That is withdrawn.** The mandatory single-window dashboard needs per-application state, timestamps, structured events, cancellation and timeouts that the PowerShell engine does not emit (it writes console text and report files), and the Phase 2B engine must not be changed. Parsing its console text would be fragile and would hide the real states. Instead:
+
+1. **Port the orchestration first** into C#: the session orchestrator, per-application state machines, status and retry rules, timeout handling and event production. It uses Phase 2B's rules unchanged; only the implementation and the output (events, not console text) differ.
+2. **The Phase 2B PowerShell engine stays frozen** as the reference, the conformance oracle and the controlled `.cmd` fallback. It never defines the 3.0 experience.
+3. **Port the probes next**, behind interfaces, in the order in section 5.
+4. **One authority per capability at every stage**, never both silently. Contract tests run the same scenarios against the PowerShell mock suite and the C# engine.
+5. **Cost of this choice, stated:** more porting work than embed-first. It buys the mandatory live experience. Phase 0 (Windows validation) still precedes porting, so the rules being ported are the ones Windows evidence confirmed or corrected.
 
 ## 2. Capability matrix
 
@@ -22,7 +26,7 @@
 | 6 | ODT handling: fetch through WinGet, XML config, setup run, config left in place if setup still running | `Install-OfficeApp`, `Probe-RunOdt`, `Get-OfficeState` | **Adapt** | Config built from catalogue `office` block; same limits (15 min fetch, 90 min setup) | ODT package ID and behaviour unverified |
 | 7 | Status model (Installed and verified, Already installed and verified, Installed but verification failed, Failed, Skipped, Requires restart, Requires manual intervention) and reason codes | `$Stat`, `Set-Outcome` | **Reuse** (model) / **Adapt** (code) | Same names and meanings, enum in C#, same `Ok` rule | Mocked |
 | 8 | WinGet exit-code interpretation | `$WinGetCode` | **Adapt** | Same table in catalogue policy; each code marked unconfirmed until a device confirms it | Source was a third-party copy of Microsoft's list |
-| 9 | Retry: retryable-only, after full pass, max 3 rounds, state re-check before offer (`verified-before-retry`), WinGet re-resolved each round | `Update-StateBeforeRetry`, main loop | **Adapt** | Same rules; UI retry screen replaces the console Y/Enter prompt | Mocked |
+| 9 | Retry: retryable-only, after full pass, max 3 rounds, state re-check before offer (`verified-before-retry`), WinGet re-resolved each round | `Update-StateBeforeRetry`, main loop | **Adapt** | Same rules; the dashboard's *Retry pending* state with Retry and Finish buttons replaces the console Y/Enter prompt; per-app attempt n of 3 shown | Mocked |
 | 10 | Timeouts: per-app minutes, 120 s grace, never kill an install, `timeout-still-running`, `finished-late`, read-only queries may be stopped (60 s) | `Probe-WinGetRun`, `Complete-TimedRun` | **Adapt** | `Process` with redirected output files in the protected `state` folder; same no-kill rule; values from catalogue | **PowerShell 5.1 `Start-Process -PassThru` behaviour unconfirmed** (RD-47/48) |
 | 11 | Concurrency mutex `Global\PHDOnboardingInstaller`, abandoned = acquired, exit 2 if held | `Probe-AcquireMutex` | **Adapt** | Named mutex in the helper; name changes with product (decision) | Verified on Linux .NET only |
 | 12 | Protected logs: root ACL model, read-back verification, reparse and owner checks, `logs`/`state`/`summary` | `Probe-*` ACL functions, `$AclSpec` | **Adapt** | `DirectorySecurity` with the same specification; same abort rules | ACL calls faked; RD-07/RD-59 |
@@ -30,8 +34,8 @@
 | 14 | JSON report schema 2 | `New-Report` | **Adapt** | Schema 3 adds bundle, profile, context, helper | Schema tests port directly |
 | 15 | Exit codes 0/1/2/3 | `Get-ExitCode`, run | **Reuse** | Same meaning for the helper process; the UI maps them to screens | |
 | 16 | Elevation context: token claim for labels only, modes `direct-admin`, `same-account-elevation`, `different-account-elevation`, `unknown-context`, no elevation loop | `ConvertTo-PhdToken`, `Get-RunContext` | **Replace** (mechanism) / **Reuse** (modes and rules) | The base64 token argument is replaced by pipe-client identity and the helper's own token; the four modes and the no-loop rule remain | Quoting problems (RD-07) disappear with a native launcher, but UAC behaviour still needs testing |
-| 17 | Elevation launch via cmd and PowerShell `Start-Process -Verb RunAs` | header and engine | **Replace** | Native `runas` launch of the helper executable | Windows test required |
-| 18 | One-file `.cmd` generator (`generator.js`, `template.js`, goldens) | `site/js/` | **Retire later / keep as fallback** | Kept untouched until the desktop pilot passes; decision whether it stays a supported fallback | Do not retire without approval |
+| 17 | Elevation launch via cmd and PowerShell `Start-Process -Verb RunAs` | header and engine | **Replace** | Native `runas` launch of the helper mode of `PHD-Installer.exe` | Windows test required |
+| 18 | One-file `.cmd` generator (`generator.js`, `template.js`, goldens) | `site/js/` | **Retire later / keep as fallback** | **Legacy; never the 3.0 experience.** Kept untouched as a controlled fallback until the desktop pilot passes; decision whether it stays supported | Do not retire without approval |
 | 19 | Registry (`registry.js`, six apps, OFFICE, LOG_POLICY, META) | `site/js/registry.js` | **Adapt** | Becomes the first signed catalogue bundle; identifiers and values identical; the JS file stays as the reference until retired | Must produce identical decisions; contract test compares |
 | 20 | Detection of per-user installs not counting | verify rules | **Reuse** | Same rule | |
 | 21 | Build-channel labelling (`unsigned-development`) | `Meta` | **Reuse** | Same labelling in UI banner, logs and reports | |
@@ -40,6 +44,11 @@
 | 24 | Windows diagnostic scripts | `tools/*.ps1` | **Reuse** | Used unchanged for RD tests and for calibrating verification rules in 3.0 | |
 | 25 | Decision records, RD test plan (RD-01 to RD-62) | `docs/` | **Reuse** | Remain the validation backlog; extended with 3.0 tests | |
 | 26 | Approval workflow and profile rules (design) | `docs/` | **Adapt** | Carried into the catalogue and bundle validation | Design tests exist |
+| 27 | *(new)* Per-application live states, timestamps and events for a single-window dashboard | none (Phase 2B prints console text) | **New** | Orchestrator state machines and structured events; the eleven UI states map from Phase 2B statuses and reasons (technical design 3.2) | Needs Windows evidence for what WinGet and ODT expose |
+| 28 | *(new)* Cancellation with no-kill semantics | none | **New** | Reuses the Phase 2B never-kill rule; adds `cancelled-by-technician` skip reason | Windows test |
+| 29 | *(new)* Heartbeat, session snapshot, UI re-attach | none | **New** | Sanitised snapshot in the summary folder; heartbeat events | Windows test |
+| 30 | *(new)* Independent verification reported as its own result per app | partly in report (`strength`) | **Adapt** | `verification` event and result field separate from installer exit | Mocked |
+| 31 | *(new)* Measurable progress only when real | none | **New** | Parsing WinGet output only after it is tested; ODT shows elapsed only | Untested |
 
 ## 3. What cannot be reused as is
 
@@ -52,13 +61,14 @@ For every Adapt row, a **contract test** states the Phase 2B scenario and expect
 ## 5. Order of porting (after Phase 0 passes)
 
 1. Catalogue models and bundle verification (new).
-2. Status model, retry and exit-code logic (pure).
-3. Reporting and sanitised summary (pure).
-4. Verification rules (probe-backed).
-5. Preflight and WinGet resolution.
-6. Timeouts and process running.
-7. Office/ODT handling.
-8. ACL, mutex and log folders.
-9. Elevation and pipe.
+2. **Session orchestrator, state machines, event contract, timeouts, retry, cancellation** (the Phase 2B rules, pure logic, tested with fake probes and a fake clock).
+3. Reporting and sanitised summary (pure), including per-application timing.
+4. The dashboard against the simulated engine (all eleven states).
+5. Verification rules (probe-backed).
+6. Preflight and WinGet resolution.
+7. Process running with redirected output, timeouts against real installers.
+8. Office/ODT handling.
+9. ACL, mutex and log folders.
+10. Elevation and pipe, end to end.
 
 Each step is released only with its Windows evidence recorded.

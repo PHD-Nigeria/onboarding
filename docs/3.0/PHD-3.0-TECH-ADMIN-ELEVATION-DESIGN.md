@@ -2,6 +2,8 @@
 
 **Status: DESIGN ONLY, PROPOSED. Nothing has been tested on Windows.** The Phase 2B evidence for this area is mocks only; RD-03, RD-04 and RD-07 are not run.
 
+**Amendment A1 (2026-11-22):** the desktop dashboard must keep showing live per-application status for the whole session, so the **structured live event channel is now mandatory** (the earlier "file or none first, pipe later" path is withdrawn). The helper is a mode of `PHD-Installer.exe`. Cancellation, safe shutdown, heartbeat and re-attach are specified (sections 4, 5 and 5A).
+
 ## 1. The model
 
 A technician signs in as **TECH** (standard user). A separate **ADMIN** account supplies credentials through the Windows UAC dialog. The installs are **machine-wide**. Three identities must always be kept apart in code, logs and reports:
@@ -16,9 +18,9 @@ A technician signs in as **TECH** (standard user). A separate **ADMIN** account 
 
 | Option | Verdict |
 |---|---|
-| **Separate elevated helper executable** | **Recommended.** Smallest privileged surface; the UI stays unprivileged |
+| **Separate elevated helper** | **Recommended**, delivered as a **mode of the same `PHD-Installer.exe`** (`--elevated-helper`, started through UAC, loads no UI code) so the product stays one executable; a second executable is the alternative (decision). Smallest privileged surface either way; the UI stays unprivileged |
 | Windows UAC (`runas` through the shell) | **Required.** The only way ADMIN credentials are entered without the app seeing them. The app starts the helper with the shell "runas" verb; for a standard user Windows asks for administrator credentials |
-| Named pipe with restrictive ACL | **Recommended for sanitised progress** (see 4). Simpler fallback: sanitised progress file polling |
+| Named pipe with restrictive ACL | **Required** for the live dashboard (see 4) |
 | Strict message schemas | **Required** (section 5) |
 | Validation of every privileged operation | **Required**: the helper re-derives everything from the signed bundle |
 | Secure temporary storage | **Required**: protected run folder, not TECH's temp |
@@ -46,22 +48,25 @@ sequenceDiagram
   H-->>T: accepted / refused (reason code only)
   H->>H: resolve WinGet in THIS context
   H->>G: install (timeout), verify independently
-  H-->>T: sanitised progress events
+  H-->>T: structured events (state, operation, timestamps, heartbeat)
+  T->>H: cancel (optional, never kills an install)
   H->>H: full log (admin-only), report, sanitised summary
   H-->>T: completion event, then exit
 ```
 
 Failure paths: UAC declined (error 1223) is shown as a normal outcome, nothing runs; the helper started without elevation exits with code 3; two runs at once use the same global mutex as Phase 2B (exit 2); a non-administrator helper never loops.
 
-## 4. Progress channel options
+## 4. Live event channel (mandatory)
 
-| Option | Security | Cost in complexity | Recommendation |
-|---|---|---|---|
-| A. Named pipe, helper is server | Pipe DACL grants only SYSTEM, Administrators and the TECH SID the UI claimed; **the helper checks the real client SID through impersonation** and the client image; single client; message size limits; sanitised events only | Medium | **Recommended** for a professional progress screen |
-| B. Sanitised progress file in the readable `summary` folder, polled by the UI | No live channel; nothing connects to the helper; file contents are the sanitised event set | Low | Acceptable fallback; choose this if the pipe proves problematic on Windows |
-| C. No live channel; show only the final report | Simplest | Lowest | Matches Phase 2B; weaker experience |
+The dashboard needs ordered, per-application events for the whole session, plus a way to cancel safely.
 
-Decision needed. Recommended path: build C or B first (Phase 3), add A only after the Windows evidence shows it behaves, to avoid unnecessary architectural complexity.
+| Option | Verdict |
+|---|---|
+| **A. Named pipe, helper is server, ACL-restricted** | **Chosen.** Pipe DACL grants only SYSTEM, Administrators and the TECH SID the UI claimed; the helper checks the real client SID by impersonation and the client image; one client at a time; size and rate limits both ways; events are sanitised |
+| B. Sanitised file polled by the UI | Not sufficient on its own (latency, no cancel, no heartbeat). **Kept as a supplement:** the helper also writes a sanitised **session snapshot** to the readable summary folder so a restarted UI can re-attach and so the UI can cross-check its event-built view against the helper's own final summary |
+| C. No live channel | **Rejected.** Cannot meet the single-window live-monitoring requirement |
+
+Because the channel carries data from an elevated process to a standard-user process, it is one-way for results (helper to UI) with exactly two UI-to-helper messages: the install request and cancel. The UI validates every incoming event against the schema and a rate cap; the helper's admin log and sanitised summary, not the event stream, are the record of truth.
 
 ## 5. Strict message schema
 
@@ -79,7 +84,21 @@ Decision needed. Recommended path: build C or B first (Phase 3), add A only afte
 
 Anything else (unknown fields, extra array items, wrong types, over 16 KB, duplicate IDs) is refused with a reason code. **There is no field for a path, command, argument, URL or version.**
 
-**Events (helper to UI):** `accepted`, `refused{reason}`, `preflight{check,state}`, `appState{appId,status,reason}`, `progress{appId,percent?}`, `complete{overall,summaryFile}`. No computer name, user name, path or command output.
+**Events (helper to UI)**, each with `seq`, UTC time and, where relevant, `appId`: `accepted`, `refused{reason}`, `session{state}`, `preflight{check,state}`, `appState{appId,state,operation,reason?}`, `measure{appId,kind,done,total}` (**only when both numbers come from the source**), `verification{appId,method,strength,found}`, `appResult{appId,status,reason,startedAt,finishedAt,durationSeconds,attempt}`, `retryOffer{appIds}`, `heartbeat`, `complete{overall,summaryFile}`. No computer name, user name, path or command output. Full definition in the schemas document.
+
+**Cancel message (UI to helper):** `{ v:1, type:"cancel" }` and nothing else.
+
+## 5A. Cancellation, safe shutdown, heartbeat and re-attach
+
+| Situation | Behaviour |
+|---|---|
+| Technician presses Cancel | Helper starts nothing new; queued apps become *Skipped* (`cancelled-by-technician`); the app currently installing continues to its end or time limit (**never killed**), is then verified; the session finishes normally with logs, report and summary |
+| UI window closed mid-session | The UI warns first. If it exits anyway, the helper keeps going to a safe end |
+| UI restarted during or after a session | It finds the sanitised session snapshot and re-attaches (or shows the finished summary) |
+| UI cannot reach the helper | Heartbeat missed: row banner "helper not responding"; the UI does not kill or restart anything. The TECH user cannot terminate the ADMIN-owned helper |
+| Helper crashes | The mutex is released (abandoned lock reusable, as Phase 2B); the UI shows the last known states as "interrupted" and points to the admin log; no installer is assumed complete without state re-check on the next run |
+| UAC declined | No helper, no change; dashboard shows the session as not started |
+| Windows restart needed | Reported as Requires manual attention; **never initiated by the tool** |
 
 ## 6. Identity and integrity checks in the helper
 
@@ -117,4 +136,4 @@ The app has no password field, never calls credential APIs, never writes credent
 
 ## 10. Evidence needed before this design can be called validated
 
-RD-01 to RD-07 (WinGet in ADMIN context, elevation quoting and identity labelling, log ACL, summary access) plus new tests: pipe ACL and client identity, helper started non-elevated, hostile messages, declined UAC, Smart App Control on a clean Windows 11 image, and signed-helper UAC publisher display on managed and unmanaged machines.
+RD-01 to RD-07 (WinGet in ADMIN context, elevation quoting and identity labelling, log ACL, summary access) plus new tests (including event-stream flood handling, cancel semantics, UI-closed re-attach and heartbeat loss): pipe ACL and client identity, helper started non-elevated, hostile messages, declined UAC, Smart App Control on a clean Windows 11 image, and signed-helper UAC publisher display on managed and unmanaged machines.

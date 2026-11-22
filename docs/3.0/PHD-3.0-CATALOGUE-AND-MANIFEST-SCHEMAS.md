@@ -41,6 +41,9 @@ Four document types: **application definition** and **department profile** (both
 | `retry` | object | `maxRounds` (Phase 2B value 3, may only be lowered per app) and `policy`: `engine-default` = the Phase 2B rules (an outcome is retryable or not as decided by the engine; not-found, manual-intervention and restart outcomes are never offered for retry; state is re-checked before any retry). A catalogue can restrict retry further, never widen it |
 | `eligibility` | object | `profiles` list; `restrictedTo` list (AnyDesk: `it-support`) |
 | `restart` | enum | `never`, `maybe`, `required` |
+| `dependsOn` | array | IDs that must be verified before this one (default empty; none of the six declares any) |
+| `installOrder` | integer or null | explicit order; `null` = catalogue order |
+| `progress` | object | what the method can expose: `download`: `none`/`bytes`, `install`: `none`; used by the dashboard so it never invents numbers (`winget` is `none` until output parsing is tested; `office-odt` is `none`) |
 
 ### Example (Google Chrome, from registry 1.1; nothing added)
 
@@ -69,7 +72,10 @@ Four document types: **application definition** and **department profile** (both
   },
   "retry": { "maxRounds": 3, "policy": "engine-default" },
   "eligibility": { "profiles": ["standard-employee", "management", "it-support", "finance", "operations"], "restrictedTo": [] },
-  "restart": "maybe"
+  "restart": "maybe",
+  "dependsOn": [],
+  "installOrder": null,
+  "progress": { "download": "none", "install": "none" }
 }
 ```
 
@@ -102,7 +108,10 @@ Four document types: **application definition** and **department profile** (both
   "verify": { "type": "c2r" },
   "retry": { "maxRounds": 3, "policy": "engine-default" },
   "eligibility": { "profiles": ["standard-employee", "management", "it-support", "finance", "operations"], "restrictedTo": [] },
-  "restart": "maybe"
+  "restart": "maybe",
+  "dependsOn": [],
+  "installOrder": null,
+  "progress": { "download": "none", "install": "none" }
 }
 ```
 
@@ -183,6 +192,36 @@ Carries over all Phase 2B report fields (install ID, versions, timings, rounds, 
 
 The **sanitised completion report** keeps the Phase 2B allow-list (install ID, versions, build channel, overall, restart flag, per-app name, status, reason, attempts) plus `bundle.version` and `profileId`. It never contains computer or user names, SIDs, paths or command output.
 
+## 7A. Installation event (helper to dashboard), schema 1
+
+Every event is one JSON object with a strictly validated shape. The dashboard rejects unknown fields and caps the rate.
+
+| Field | Rule |
+|---|---|
+| `v` | 1 |
+| `seq` | strictly increasing integer from 1 |
+| `utc` | ISO 8601 UTC |
+| `type` | `accepted`, `refused`, `session`, `preflight`, `appState`, `measure`, `verification`, `appResult`, `retryOffer`, `heartbeat`, `complete` |
+| `appId` | catalogue ID, when relevant |
+| `state` | one of the eleven UI states (`not-selected`, `queued`, `preparing`, `downloading`, `installing`, `verifying`, `installed`, `failed`, `retry-pending`, `skipped`, `manual-attention`) |
+| `operation` | enum such as `detect`, `resolve-winget`, `download`, `install`, `verify`, `wait-grace`; never free text |
+| `reason` | Phase 2B reason code or `cancelled-by-technician` |
+| `measure` | `{ kind: "download-bytes", done, total }`, present **only when both numbers came from the source** |
+
+```json
+{ "v": 1, "seq": 42, "utc": "2026-11-22T10:05:14Z", "type": "appState", "appId": "vlc", "state": "verifying", "operation": "verify" }
+```
+
+```json
+{ "v": 1, "seq": 57, "utc": "2026-11-22T10:09:30Z", "type": "appResult", "appId": "winrar", "status": "Failed", "reason": "installer-error", "attempt": 1, "startedAt": "2026-11-22T10:05:40Z", "finishedAt": "2026-11-22T10:09:30Z", "durationSeconds": 230 }
+```
+
+(Illustrative of the shape; these are not real results.) Events never contain paths, names, SIDs or command output.
+
+## 7B. Per-application timing and verification in the result
+
+The Phase 2B per-application fields (start, finish, duration, status, reason, attempts, history, exit code, versions, restart flag, `Timeout`) are kept, with `verification` reported separately: `{ method, strength, found }`, where `strength` is `both`, `executable` or `registration` as in Phase 2B. The result also records the UI state reached (`uiState`). The session record carries start, finish and total duration. The final report contains **one entry per selected application**, including skipped, cancelled and not-started ones (acceptance test AT-M9).
+
 ## 8. Validation matrix (what a test must prove)
 
 | Document | Must be rejected |
@@ -191,4 +230,5 @@ The **sanitised completion report** keeps the Phase 2B allow-list (install ID, v
 | Profile | unknown or pending app in `appIds`; extends cycle or two levels; missing required profile |
 | Bundle | bad or missing signature; wrong `keyId`; expired; lower `sequence`; higher major `schemaVersion`; unknown field |
 | Request | any field beyond the schema; more than 16 apps; non-approved or ineligible app; mismatched bundle hash or sequence; oversize |
-| Result | n/a (produced by the engine; validated for schema conformance in tests) |
+| Event | unknown field or type; `seq` not increasing; `measure` with only one number; state outside the eleven; any free-text `operation`; oversize; rate above cap |
+| Result | n/a (produced by the engine; validated for schema conformance in tests); must contain one entry per selected application |
