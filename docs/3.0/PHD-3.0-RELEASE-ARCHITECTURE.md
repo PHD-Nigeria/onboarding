@@ -14,7 +14,7 @@
 | 4 | Upload the exe to the **release library** in PHD's existing Microsoft 365 storage (write access: release managers only) | Microsoft 365 | Access control by PHD sign-in |
 | 5 | Publish the signed release manifest and the portal pages | Netlify (static, tiny) | Convenience; not a trust anchor |
 | 6 | Sign and publish **catalogue bundles** with the **catalogue key** (data only) | Offline signing machine, then portal static files | Authenticity of catalogue data |
-| 7 | Technician opens the portal, follows the link to Microsoft 365, signs in with their PHD account, downloads, checks the hash | Technician | Download integrity and authenticity |
+| 7 | The file is obtained (portal link, Microsoft 365 sign-in), compared with the **IT Verification Record**, and placed in the protected folder (decision 26) | ADMIN credential holder or imaging | Download integrity and authenticity |
 
 No private key is in the repository, the portal, Microsoft 365 or the application.
 
@@ -52,23 +52,24 @@ No private key is in the repository, the portal, Microsoft 365 or the applicatio
 
 ### 2.3 Technician access: honest consequences
 
-- A technician must be able to sign in with a **PHD account** wherever they download. Three workable routes, in order of simplicity: (a) download on the technician's own managed device and carry the file on removable media to the new laptop (hash checked again there); (b) sign in on the new laptop during setup if policy allows; (c) IT places the file on the new laptop during imaging. Which routes the tenant allows is **gate V-M3**, not a design assumption.
-- The portal page is public (decision 12): it shows the version, the SHA-256 and the release notes, **never** the file. The link leads to a Microsoft sign-in. A visitor without a PHD account learns the version number and hash, nothing more.
+- A technician must be able to sign in with a **PHD account** wherever they download. Three workable routes, in order of simplicity: (a) download on the technician's own managed device and carry the file on removable media to the new laptop (compared with the IT Verification Record there); (b) sign in on the new laptop during setup if policy allows; (c) IT places the file on the new laptop during imaging. Which routes the tenant allows is **gate V-M3**, not a design assumption.
+- The portal page is public (decision 12): it shows the version, the SHA-256 (informational only, section 3) and the release notes, **never** the file. The link leads to a Microsoft sign-in. A visitor without a PHD account learns the version number and hash, nothing more.
 - If the library link breaks or the account is locked, technicians cannot obtain the exe. The **fallback is IT handing over the file** from the release library. This single point of dependency is accepted and recorded.
 - The link target is listed in the signed release manifest `locations` and is not secret; access control is Microsoft 365's.
 
-## 3. Authenticity of the downloaded executable (review 2)
+## 3. Authenticity of the downloaded executable (review 2, revised in the final readiness review)
+
+**Rule R-HASH.** A hash shown on the download page, or anywhere delivered by the **same system as the file**, is **informational only and is never trusted by itself**. A hash becomes authoritative only when it comes from a **release manifest whose signature has been independently verified** against the pinned release public key, by a party or tool that does not depend on the download page or the library. If the portal and the library were both altered, an attacker could change the file **and** the displayed hash; only the signature (and a human channel) stands outside that.
 
 | Layer | Checks | Defeats | Does not defeat |
 |---|---|---|---|
-| **1. TLS and Microsoft sign-in** | Connection to Microsoft 365 is encrypted and the library is PHD's | Network tampering; anonymous access | A compromised PHD account or library |
-| **2. SHA-256 against the signed release manifest** | `certutil -hashfile PHD-Installer.exe SHA256` equals the manifest value; the manifest is signed with the **release key** | File swap in the library; corrupted download | A compromised release key; a technician who skips the check |
-| **3. Authenticode signature** (zero-cost certificate) | The file is signed by the PHD certificate whose thumbprint is published out of band | Tampering after signing | Public-trust questions: a self-signed certificate is not publicly trusted (section 6) |
-| **4. Verify-release function inside a known-good PHD Installer** | A trusted installed copy opens "Verify a download", reads the signed manifest with the pinned release key, and reports match or mismatch for another exe file | Unattended trust in a downloaded manifest | The **first** copy ever installed (nothing to verify it with) |
+| **1. TLS and Microsoft sign-in** | Connection to Microsoft 365 is encrypted; the library is PHD's | Network tampering; anonymous access | A compromised PHD account or library |
+| **2. Signed release manifest, verified by the Release Verifier** | An IT role verifies the manifest signature with the pinned release key (offline verification step; designed, not built) and the file's SHA-256 against it, then issues the **IT Verification Record** | A swapped file; a swapped page; a replayed old manifest (`sequence`) | Compromise of the release key or of the Release Verifier |
+| **3. IT Verification Record** (hash, size, version, signer thumbprint, date, verifier) | Delivered through an IT channel **independent of the portal and the library** (PHD's existing IT messaging or a signed IT notice); the person placing the file compares its SHA-256 and signer thumbprint with the record | Single-system compromise of portal or library | A fake IT notice (a human-channel risk; stated) |
+| **4. Authenticode signature** (zero-cost certificate) | Windows' own Digital Signatures dialog shows the signer thumbprint; a `HashMismatch` status shows tampering after signing | Tampering after signing | Public trust: a self-signed certificate is not publicly trusted (section 4) |
+| **5. Verify-release function inside a previously verified copy** | A trusted copy reads the signed manifest with the pinned release key and reports match or mismatch for another exe; never runs it | Unattended trust in a downloaded manifest | The **first** copy ever (there is nothing to verify it with: layers 2 to 4 cover it) |
 
-**The first-install problem is real and cannot be wished away.** The first copy must be checked against a hash received through a second channel: the hash is shown on the portal page **and** distributed through a channel IT already uses (for example the release library's own page and the IT team's existing messaging). Two channels from two systems must agree. A signed manifest is checked by IT with the verify function or an offline tool; technicians are asked only to compare the hash.
-
-**What the technician sees:** a plain "Hash matches the published release" or "Does not match: do not run, tell IT". The design never claims "verified publisher" while the certificate is self-signed.
+**What the person placing the file does:** compare with the **IT Verification Record**, not with the portal page. If the record is missing or does not match, the file is not placed and not run; IT is told. The record is the human trust root, and the design says so plainly. **What the app shows:** never "verified publisher" or "trusted by Windows" while the certificate is self-signed; it shows "Signed by the PHD internal certificate (not publicly trusted)".
 
 ## 4. Signing identities (decision 25)
 
@@ -107,7 +108,7 @@ Two routes feed the same verifier. Both carry **data only**.
 1. Signature valid under a pinned catalogue key; `purpose` is `phd-catalogue-bundle`; `keyId` known.
 2. `schemaVersion` within the supported range; a higher major version is refused; unknown fields are refused.
 3. `expiresAt` in the future (proposed 30 days; decision 9).
-4. **Rollback protection:** `sequence` is not lower than the highest stored. The stored value lives in the protected state folder (SYSTEM and Administrators). The **floor** is the sequence of the embedded bundle plus the `minBundleSequence` value of the release; a freshly imaged machine can never fall below that floor. The limit is stated: a machine whose state folder is wiped returns to the embedded floor, and expiry bounds the exposure.
+4. **Rollback protection, no override:** `sequence` is never lower than the highest stored. The high-water mark lives in the protected state folder (SYSTEM and Administrators) and in a registry value with the same ACL. The **floor** is the embedded bundle's sequence and the release's `minBundleSequence`, so no accepted bundle can ever be below it. **No switch, option or manual-import path accepts a lower sequence**, even with ADMIN rights and a valid signature. A standard user cannot lower the stored value. Residual, stated: a freshly re-imaged machine returns to the embedded floor and could accept a bundle between the floor and the latest, until it expires (30 days proposed); raising the embedded floor in every release and the short lifetime bound this.
 5. Semantic rules (unique IDs, lifecycle, profiles, approved apps only).
 6. **`minAppVersion`:** if the running executable is older than the bundle's `minAppVersion`, the app **blocks provisioning** and shows "Get the current PHD Installer from the portal". It never downloads or starts anything.
 
@@ -127,7 +128,7 @@ The security-critical fact: **the first elevated stage is the file the technicia
 | H6 Fake UAC look-alike | Spoofed prompt | Windows' own secure desktop prompt is used; the app never asks for or sees credentials | A user who types credentials into a non-Windows window; training only |
 | H7 Old exe reused after a fix | Rollback to a vulnerable release | `minAppVersion` and the revoked list (section 8) | Works only while the technician fetches a valid bundle or the embedded one is newer |
 
-**Honest limit:** zero cost cannot **prevent** substitution of an executable launched from a user-writable folder; it can detect it (hash, signature), make the second stage safe, and shorten exposure. A stronger option, **first run from a protected location** (the file placed by IT, or an admin-only folder), is raised as **decision 26** for you; it is not assumed.
+**Protected-location rule (decision 26, resolved):** privileged helper components may run **only from a location a standard user cannot modify**. Before asking for elevation, the UI mode checks its own path; the helper checks it again after elevation and exits if the check fails. A path is protected only if the file and every parent folder are owned by Administrators, SYSTEM or TrustedInstaller, grant no write, delete or ACL-change right to Users, Authenticated Users or Everyone, and contain no junction or symbolic link. The default is `%ProgramFiles%\PHD\Installer\`. From a user-writable folder (Downloads, Desktop, the user profile, a temp folder, a user-writable share) the application **opens, but provisioning is disabled** with the message "This copy is in a location a standard user can modify. Ask IT to place it in the protected folder." Zero cost cannot make a standard-user-writable launch safe, so the design refuses it rather than detect it afterwards.
 
 **Recommended form:** the same exe in two modes (ADR-3-18). It removes the extraction and copy step (H2, H3) at no cost. The separate-helper form stays allowed by your direction and keeps H3's controls.
 

@@ -4,9 +4,11 @@
 
 Date: 2026-11-22. Design branch `design/phd-installer-3.0` (from `phase-2b/installer-reliability` at `78f6d89`).
 
-**Amendment A1 (2026-11-22):** the product is a native **`PHD-Installer.exe`** with a **single-window live installation dashboard** (section 2A). The CMD generator is Phase 2B legacy and a controlled fallback only. This amendment also changes two earlier proposals: the live progress channel is now mandatory (it was "later"), and the engine strategy no longer starts by embedding the PowerShell engine (see the migration matrix). Full list: `PHD-3.0-AMENDMENT-1-CHANGE-RECORD.md`.
+**Amendment A1 (2026-11-22):** the product is a native **`PHD-Installer.exe`** with a **single-window live installation dashboard** (section 2A). The CMD generator is Phase 2B legacy, kept in the repository only (superseded by decision 23). This amendment also changes two earlier proposals: the live progress channel is now mandatory (it was "later"), and the engine strategy no longer starts by embedding the PowerShell engine (see the migration matrix). Full list: `PHD-3.0-AMENDMENT-1-CHANGE-RECORD.md`.
 
 **Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
+
+**Final readiness review (2026-11-22):** the hash on a download page is **informational only**; trust comes from a signed release manifest verified independently (IT Verification Record). Decision 26 is resolved as a **protected-location rule**. Decision 27 is resolved as a **policy** (no security setting weakened, no public-trust claim). Catalogue rollback has no override. See `PHD-3.0-FINAL-DESIGN-READINESS.md`.
 
 ## 1. Objective and hard constraints
 
@@ -43,7 +45,7 @@ Two statements the rest depends on:
 
 ## 2B. Distribution, bundle freshness and offline use (Amendment A2)
 
-**Getting the executable.** The portal's download page presents `PHD-Installer.exe` with its version, SHA-256, size, release date, signature status and release notes, from a **signed release manifest** (schemas 7C). Where the file is hosted (decision 22, provisional and gated): **the executable is distributed from existing Microsoft 365 storage; Netlify hosts only the static portal and download page.** Netlify binary hosting and GitHub Releases remain documented alternatives (release architecture 2 and 9). The Phase 2B generator stays in the repository only and is excluded from the published portal (decision 23). The page is a convenience; the trust anchor is the hash in the signed release manifest checked against the file, not the page.
+**Getting the executable.** The portal's download page presents `PHD-Installer.exe` with its version, SHA-256, size, release date, signature status and release notes, from a **signed release manifest** (schemas 7C). Where the file is hosted (decision 22, provisional and gated): **the executable is distributed from existing Microsoft 365 storage; Netlify hosts only the static portal and download page.** Netlify binary hosting and GitHub Releases remain documented alternatives (release architecture 2 and 9). The Phase 2B generator stays in the repository only and is excluded from the published portal (decision 23). The page is a convenience; **a hash shown on it is informational only**. The trust anchor is the signed release manifest, verified independently of the page (release architecture 3).
 
 **Releases:** the full release chain, signing identities (separate catalogue and release-manifest keys), rollback and revocation are in `PHD-3.0-RELEASE-ARCHITECTURE.md`.
 
@@ -175,9 +177,9 @@ ASCII equivalent for the key flow:
 The proposed layout is sound as a **target**. Recommendation: adopt it **additively** and **do not move anything yet**:
 
 - `apps/desktop/*` and `shared/*` are new folders added in the later phases.
-- `apps/portal` should stay as `site/` until the Netlify configuration change is approved, because `netlify.toml` publishes `site/` and moving it changes deployment configuration.
-- The Phase 2B `.cmd` generator is a legacy fallback during migration and **never the primary experience**; its retirement needs approval.
-- `installer/phase-2b-reference/` is the proposed home for the current `installer/`; moving it is deferred until the Phase 2B generator is either retired or kept as a fallback (decision).
+- `apps/portal` is a **new folder** for the 3.0 portal (not yet created). `site/` is the Phase 2B generator and is **not** the 3.0 portal; `netlify.toml` still publishes `site/`, so nothing of 3.0 may be published under today's configuration. Repointing the publish directory is a deployment change that needs your separate approval.
+- The Phase 2B `.cmd` generator is legacy, kept in the repository only (decision 23), **never the primary experience and never in the 3.0 portal**; its retirement needs approval.
+- `installer/phase-2b-reference/` is the proposed home for the current `installer/`; moving it is deferred; the generator stays in the repository only (decision 23).
 - `tests/{unit,integration,security,windows}` is adopted for new tests; existing tests stay where they are until a move is approved.
 - `docs/{architecture,security,migration,release}` is adopted; the ten 3.0 documents live in `docs/3.0/` for now and are filed into those folders when the structure is approved.
 

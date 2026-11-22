@@ -4,6 +4,8 @@
 
 **Amendment A2, decision resolution (2026-11-22):** decisions 22 to 25 are recorded as provisional direction (Microsoft 365 for the executable, Netlify for the portal only; legacy generator kept in the repository only; signed data-only catalogue updates by HTTPS and import; separate catalogue and release signing identities). See `PHD-3.0-RELEASE-ARCHITECTURE.md` and `PHD-3.0-DECISION-REGISTER.md`.
 
+**Final readiness review (2026-11-22):** the hash on a download page is **informational only**; trust comes from a signed release manifest verified independently (IT Verification Record). Decision 26 is resolved as a **protected-location rule**. Decision 27 is resolved as a **policy** (no security setting weakened, no public-trust claim). Catalogue rollback has no override. See `PHD-3.0-FINAL-DESIGN-READINESS.md`.
+
 **Amendment A1 (2026-11-22):** ADR-3-04, ADR-3-06 and ADR-3-15 are **revised**; ADR-3-17 to ADR-3-23 are **new**; decisions 2 and 3 in section 3 are replaced and 16 to 21 added.
 
 **Status: DESIGN ONLY. Every ADR below is PROPOSED, not accepted.** Accepting means the owner approves it in writing. Carried-forward owner decisions (D1 to D8, M1a to M3a, decisions 1 to 5, restrictions) remain in force and are listed in `docs/DECISIONS.md`.
@@ -15,7 +17,7 @@
 | ADR-3-01 | Target **.NET 10 LTS** | .NET 8 and 9 end support 10 Nov 2026 (verified); 10 supported to Nov 2028 | .NET 8, .NET 9 | Proposed |
 | ADR-3-02 | **WPF**, self-contained win-x64 | Mature, free, Windows-only is acceptable, no runtime needed on fresh laptops | WinUI 3 (packaging and signing demands), MAUI (not needed), Electron (size, another runtime) | Proposed |
 | ADR-3-03 | Build with **VS Code and the .NET SDK**; do not assume Visual Studio Community or C# Dev Kit | Community licence restricts enterprise-size organisations (verified); Dev Kit licence to confirm | Visual Studio Community | Proposed, **needs licence confirmation** |
-| ADR-3-04 | **Revised A1: port the orchestration first; Phase 2B PowerShell stays frozen as reference, conformance oracle and fallback.** Phase 0 Windows validation still precedes porting | The live dashboard needs per-app states, timestamps, structured events, cancellation and timeouts that the PowerShell engine does not emit and must not be changed to emit; parsing its console text is fragile | Embed-then-port (withdrawn: cannot deliver live states honestly); keep PowerShell forever | Proposed |
+| ADR-3-04 | **Revised A1: port the orchestration first; Phase 2B PowerShell stays frozen in the repository as reference and conformance oracle (not an operational fallback).** Phase 0 Windows validation still precedes porting | The live dashboard needs per-app states, timestamps, structured events, cancellation and timeouts that the PowerShell engine does not emit and must not be changed to emit; parsing its console text is fragile | Embed-then-port (withdrawn: cannot deliver live states honestly); keep PowerShell forever | Proposed |
 | ADR-3-05 | **Separate elevated helper** started through UAC `runas`; helper revalidates every request | Smallest privileged surface; app never sees credentials | In-process elevation of the whole UI; credential prompt inside the app (rejected permanently) | Proposed |
 | ADR-3-06 | **Revised A1: named pipe with ACL carrying structured live events is mandatory**; plus a sanitised session snapshot for re-attach and cross-check | Single-window live monitoring cannot be met by files or a final report alone | "Pipe later" (withdrawn); no live channel (rejected) | Proposed |
 | ADR-3-07 | **Static portal, no backend** | Nothing in the first release needs one; avoids storing personal data and running a service | Next.js with a database; serverless audit collection | Proposed |
@@ -25,8 +27,8 @@
 | ADR-3-11 | **Local audit** (protected logs, sanitised report) with a **client-side viewer** | No data leaves the device unless a person moves a file | Central collection backend | Proposed |
 | ADR-3-12 | **No self-update** in the app | Unauthorised-update threat; distribution is IT's job | Auto-update | Proposed |
 | ADR-3-13 | `vendor-installer` method **defined but disabled** | Needed as a fallback for WinGet gaps, but D3 controls and per-app evidence are missing; no URL or hash exists for any current app | Enabling generic URL installs (violates D3) | Proposed |
-| ADR-3-14 | **Additive repository structure**, nothing moved yet; `site/` stays the Netlify publish folder | Moving it changes deployment configuration | Reorganise now | Proposed |
-| ADR-3-15 | **Revised A2:** the Phase 2B generator is **legacy**, **not presented as PHD Installer 3.0** and **not offered from the 3.0 portal**; it may survive only as a separately labelled, IT-controlled fallback or be removed (decision 23) | Owner requirement; still useful as fallback and validation vehicle during migration | Remove it at once | Proposed |
+| ADR-3-14 | **Additive repository structure**, nothing moved or deleted. The 3.0 portal gets its **own new source folder** (proposed `apps/portal/`, not yet created). `site/` (the Phase 2B generator) stays untouched and stays what `netlify.toml` publishes today, so **the current configuration must not be used to publish any 3.0 content**; repointing the publish directory needs your separate approval (decision 23, blocker BL-11) | Keeps the generator out of the published 3.0 portal without deleting it or changing deployment configuration | Extend `site/` (would publish the generator); reorganise now | Proposed |
+| ADR-3-15 | **Revised A2:** the Phase 2B generator is **legacy**, **not presented as PHD Installer 3.0** and **not offered from the 3.0 portal**; it is **kept in the repository only** for history and testing (decision 23) | Owner requirement and direction | Ship it as a fallback; delete it | Provisional |
 | ADR-3-16 | Carry forward: AnyDesk restricted to IT Support; IT administrator sole approver; install missing apps only; Office never uninstalled or replaced; the six applications unchanged | Owner rules | n/a | Carried forward |
 | ADR-3-17 | **Product experience: native `PHD-Installer.exe`, one window, live per-application dashboard** is a mandatory acceptance requirement (AT-M) | Owner's critical requirement | CMD or PowerShell as the primary experience | Proposed (owner requirement) |
 | ADR-3-18 | **Revised A2:** helper is either a **mode of `PHD-Installer.exe`** (recommended) or a **separate signed helper embedded in it** operating behind the one window; shipping a second download is rejected. The embedded-helper form does not remove the initial substitution risk | Matches "distributed as PHD-Installer.exe"; one hash to publish | Two executables | Proposed (needs decision) |
@@ -43,7 +45,10 @@
 | ADR-3-29 | **Catalogue updates: HTTPS retrieval of signed data-only bundles and manual import**, one verifier (signature, schema version, expiry, rollback sequence, `minAppVersion`); **no silent executable update** | Owner direction (decision 24) | Import only; self-updating exe | Provisional |
 | ADR-3-30 | **Separate logical signing identities** for catalogue and release manifests, domain-separated by a signed `purpose`; Authenticode certificate is a third mechanism; private keys offline and outside repository, portal and application | Owner direction (decision 25) | One shared key | Provisional |
 | ADR-3-31 | **Release rollback and revocation:** monotonic manifest `sequence`, `revoked` list, new version numbers only, `minAppVersion` enforcement, IT-only archive | Download integrity review | Reusing version numbers; deleting history | Proposed |
-| ADR-3-32 | **First-run location and Windows trust are open owner decisions (26, 27);** the design claims no trusted publisher while the certificate is self-signed | Helper-tampering and Smart App Control reviews | Assuming SAC accepts an internal certificate | Open |
+| ADR-3-32 | **Decision 26 (recommended resolution): protected-location rule.** Privileged helper components run only from a folder a standard user cannot modify (default `%ProgramFiles%\PHD\Installer\`); provisioning is disabled elsewhere | A standard user must not be able to replace privileged components | Run from Downloads with a hash check (rejected for production); self-installing bootstrap elevated from Downloads (rejected) | Recommended, awaiting owner |
+| ADR-3-33 | **Decision 27 (recommended resolution): policy.** No Windows security setting is weakened; no public-trust claim for unsigned or self-signed builds; fleet trust changes only by separate security approval; mechanism chosen after the Windows validation evidence | Smart App Control behaviour for non-public certificates is unverified | Disabling SAC, SmartScreen or Defender; adding exclusions; adding a root CA to the fleet | Recommended, awaiting owner |
+| ADR-3-34 | **Hash trust rule (R-HASH):** a hash on the download page is informational; authority is a signed release manifest independently verified (IT Verification Record) | Page and library can be altered together | Trusting the page hash | Proposed |
+| ADR-3-35 | **Catalogue rollback has no override:** a lower sequence is refused by retrieval and by import, for every role | Owner requirement | An admin override switch | Proposed |
 
 ## 2. Assumptions the design rests on
 
@@ -57,7 +62,7 @@
 **Blocking Phase 1 sign-off:**
 
 1. Approve the overall architecture (static portal, native app, helper, signed bundle, no backend)?
-2. **Engine strategy (revised A1):** port the orchestration first with the PowerShell engine frozen as reference and fallback (recommended), or another route? Embed-then-port is withdrawn.
+2. **Engine strategy (revised A1):** port the orchestration first with the PowerShell engine frozen in the repository as reference and conformance oracle (recommended), or another route? Embed-then-port is withdrawn.
 3. **Live event channel (revised A1):** the ACL-protected named pipe is required for the dashboard; confirm, and confirm the sanitised session snapshot for re-attach.
 4. **Visual Studio:** confirm PHD may not rely on Visual Studio Community; confirm VS Code and base C# extension are acceptable (IT or legal to check terms).
 5. **Legacy generator (revised A2):** it is legacy and not presented as 3.0; see decision 23 for what happens to it.
@@ -93,8 +98,8 @@
 
 **Raised by the A2 decision resolution:**
 
-26. **First-run location of the executable** (downloads folder with hash check, IT-placed during imaging, or admin-only folder)?
-27. **Windows trust for the zero-cost certificate** (test machines only, IT-deployed trust, App Control for Business if PHD already runs it, or another route)? Depends on decision 14.
+26. **First-run location: RECOMMENDED RESOLUTION.** Protected-location rule (ADR-3-32); see `PHD-3.0-OPEN-DECISIONS.md`. Awaiting your confirmation.
+27. **Windows trust: RECOMMENDED RESOLUTION AS POLICY** (ADR-3-33); the mechanism waits for the Windows validation evidence; see `PHD-3.0-OPEN-DECISIONS.md`.
 
 ## 4. Unresolved technical issues (not decisions, but open)
 

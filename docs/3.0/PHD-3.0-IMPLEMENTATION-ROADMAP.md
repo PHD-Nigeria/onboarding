@@ -2,6 +2,8 @@
 
 **Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
 
+**Final readiness review (2026-11-22):** the hash on a download page is **informational only**; trust comes from a signed release manifest verified independently (IT Verification Record). Decision 26 is resolved as a **protected-location rule**. Decision 27 is resolved as a **policy** (no security setting weakened, no public-trust claim). Catalogue rollback has no override. See `PHD-3.0-FINAL-DESIGN-READINESS.md`.
+
 **Amendment A1 (2026-11-22):** the single-window `PHD-Installer.exe` dashboard is a mandatory acceptance requirement (AT-M series) and shapes Phases 2, 3, 6 and 7. The `.cmd` generator is legacy and never primary.
 
 **Status: DESIGN ONLY, PROPOSED.** No phase below is authorised except Phase 1 (this design) once you approve it. Every phase ends at an exit gate that needs your explicit approval before the next begins. All tooling is free. Durations are deliberately not estimated: they depend on test-machine and account availability that I cannot see.
@@ -11,7 +13,7 @@
 | | |
 |---|---|
 | Objectives | Learn how Phase 2B really behaves on Windows, especially WinGet in the ADMIN context |
-| Tasks | Testers run RD-01 to RD-07 (execution guide ready); review evidence; calibrate detection rules with `Get-InstallState.ps1`; record WinGet exit codes seen; decide R1/R2/R3 for WinGet if RD-03/04 fail; add a **clean Windows 11 Smart App Control test** (unsigned and self-signed sample executable) |
+| Tasks | Testers run RD-01 to RD-07 (execution guide ready); review evidence; calibrate detection rules with `Get-InstallState.ps1`; record WinGet exit codes seen; decide R1/R2/R3 for WinGet if RD-03/04 fail; add a **clean Windows 11 Smart App Control and SmartScreen test** following `PHD-3.0-WINDOWS-SECURITY-VALIDATION-GUIDE.md` (unsigned and self-signed stand-in test executable, no security setting weakened); run the Microsoft 365 checks in `PHD-3.0-MICROSOFT365-DISTRIBUTION-VALIDATION.md` |
 | Dependencies | Controlled test machine(s), TECH and ADMIN accounts |
 | Deliverables | Completed results record; updated Phase 2B report and GO/NO-GO; Smart App Control finding |
 | Acceptance criteria | Each RD recorded as Pass, Fail, Differs or N/A with evidence; no invented results |
@@ -63,7 +65,7 @@
 | | |
 |---|---|
 | Objectives | Static portal for catalogue, profiles, request builder and local audit viewer |
-| Tasks | Extend existing `site/` (no framework unless it gives a clear advantage; none identified): **download page for the real `PHD-Installer.exe`** (version, SHA-256, release notes, from the signed release manifest); decide where the file is hosted; read the signed bundle for catalogue and profile views; optional request file; audit viewer with client-side file reading; **keep the Phase 2B generator out of the 3.0 portal path (remove or isolate under a labelled legacy path, decision 23)**; privacy review by the DPO |
+| Tasks | Build the 3.0 portal in its **own new folder** (proposed `apps/portal/`; `site/` is the Phase 2B generator and is not extended; no framework unless it gives a clear advantage; none identified): **download page for the real `PHD-Installer.exe`** (version, SHA-256, release notes, from the signed release manifest); decide where the file is hosted; read the signed bundle for catalogue and profile views; optional request file; audit viewer with client-side file reading; **keep the Phase 2B generator out of the 3.0 portal (repository only, decision 23); publishing the 3.0 portal requires your separate approval to repoint the Netlify publish directory**; privacy review by the DPO |
 | Dependencies | Schemas approved (Phase 1) |
 | Deliverables | Portal on a branch, tests, no deployment |
 | Acceptance criteria | Portal shows only bundle data; no data leaves the browser; request files validate against the schema; the download page serves the real executable with a matching hash; no script is generated or offered (AT-D2 to AT-D4) |
@@ -112,4 +114,4 @@
 
 ## Cross-phase rules
 
-The 3.0 product is the native `PHD-Installer.exe` single-window application; the Phase 2B `.cmd` generator is a legacy fallback only; acceptance requires AT-M1 to AT-M10; no deploy, no merge to `main`, no publish without separate written approval; no new application without the approval workflow; no purchase; the Phase 2B generator stays working until you approve its retirement.
+The 3.0 product is the native `PHD-Installer.exe` single-window application; the Phase 2B `.cmd` generator is kept in the repository only (legacy, not an operational fallback, not in the 3.0 portal); acceptance requires AT-M1 to AT-M10; no deploy, no merge to `main`, no publish without separate written approval; no new application without the approval workflow; no purchase; the Phase 2B generator and its tests stay in the repository unchanged until you approve any retirement.

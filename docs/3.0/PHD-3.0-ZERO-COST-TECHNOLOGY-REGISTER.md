@@ -4,6 +4,8 @@
 
 **Amendment A2, decision resolution (2026-11-22):** decisions 22 to 25 are recorded as provisional direction (Microsoft 365 for the executable, Netlify for the portal only; legacy generator in the repository only; signed data-only catalogue updates by HTTPS and import; separate catalogue and release signing identities). See `PHD-3.0-RELEASE-ARCHITECTURE.md` and `PHD-3.0-DECISION-REGISTER.md`.
 
+**Final readiness review (2026-11-22):** the hash on a download page is **informational only**; trust comes from a signed release manifest verified independently (IT Verification Record). Decision 26 is resolved as a **protected-location rule**. Decision 27 is resolved as a **policy** (no security setting weakened, no public-trust claim). Catalogue rollback has no override. See `PHD-3.0-FINAL-DESIGN-READINESS.md`.
+
 **Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the only primary downloadable product; the portal gives access to that real executable, never a generated script; PowerShell is internal-only; the helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and not presented as 3.0. Zero cost unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
 
 ## 1. Register
@@ -68,7 +70,7 @@ The executable's size has **not been measured** (no build exists), so the number
 | 100 MB | about 2.0 | about 125 |
 | 200 MB | about 3.9 | about 65 |
 
-What Netlify does when credits run out and any per-file size limit are **not confirmed**. If the technician pool is small this may fit; if not, link to an IT-controlled host instead (decision 22). Re-check once a real size exists (acceptance test AT-D9). Nothing is deployed or purchased by this design.
+What Netlify does when credits run out and any per-file size limit are **not confirmed**. If the technician pool is small this may fit; if not, the recommended Microsoft 365 route (decision 22) applies. Re-check once a real size exists (acceptance test AT-D9). Nothing is deployed or purchased by this design.
 
 ### 6.1 Exposure, not just average cost (A2 decision resolution)
 

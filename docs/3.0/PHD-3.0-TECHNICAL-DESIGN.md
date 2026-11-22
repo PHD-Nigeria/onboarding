@@ -6,6 +6,8 @@
 
 **Amendment A2, decision resolution (2026-11-22):** decisions 22 to 25 are recorded as provisional direction (Microsoft 365 for the executable, Netlify for the portal only; legacy generator in the repository only; signed data-only catalogue updates by HTTPS and import; separate catalogue and release signing identities). See `PHD-3.0-RELEASE-ARCHITECTURE.md` and `PHD-3.0-DECISION-REGISTER.md`.
 
+**Final readiness review (2026-11-22):** the hash on a download page is **informational only**; trust comes from a signed release manifest verified independently (IT Verification Record). Decision 26 is resolved as a **protected-location rule**. Decision 27 is resolved as a **policy** (no security setting weakened, no public-trust claim). Catalogue rollback has no override. See `PHD-3.0-FINAL-DESIGN-READINESS.md`.
+
 **Amendment A1 (2026-11-22):** the dashboard (sections 3.1 to 3.6), the orchestration model (4.0) and the packaging statement in section 2 are new or changed. The product is `PHD-Installer.exe`; the single-window live installation experience is a mandatory acceptance requirement.
 
 ## 1. Solution layout (new projects, added in later phases)
@@ -50,6 +52,7 @@ Dependencies point inwards: App and Elevation reference Engine, Catalogue, Repor
 | Old executable | A bundle's `minAppVersion` above the running version blocks provisioning with "Get the current PHD Installer from the portal" |
 | Executable updates | **None.** No self-update, no download or launch of code by the app. A new release is downloaded by the technician through the portal |
 | Verify a download | Optional screen: choose another `PHD-Installer.exe`, the app reads the signed release manifest with the pinned release key and reports match or mismatch of SHA-256, size and revoked status. It never runs the file |
+| Protected location | The UI mode checks its own path before any elevation request and the helper checks it again after elevation; provisioning is disabled when the file or any parent folder is writable by a standard user or the path contains a junction or symbolic link (decision 26) |
 | Helper | Mode of the same executable (recommended). If a separate embedded helper is chosen: copy to an admin-only folder, check build-time hash and Authenticode signature, open with writes denied, keep the handle open, launch that file; no file from the application folder is loaded |
 | Network use | Only the catalogue GET, with a short timeout, no identifiers; failure is silent for provisioning because the embedded or imported bundle is used |
 
@@ -122,7 +125,7 @@ Allowed transitions: Queued → Preparing → { Skipped | Manual attention | Ins
 | Current state, operation text | Helper events |
 | Download progress, installation progress | Only if measurable (4.0.10); else absent, never estimated |
 | Verification state | Helper `verifying` and `verified` events, with the method and strength |
-| Start time, completion time, elapsed | Helper timestamps in UTC (authoritative), shown in local time; elapsed computed from them |
+| Start time, completion time, elapsed | Start and completion are helper wall-clock timestamps in UTC (authoritative), shown in local time. **Duration is measured by the helper with a monotonic stopwatch** (immune to clock changes) and sent as a value; the UI never computes duration from its own clock. A row that is still running shows the helper's last reported elapsed value plus the time since the last event |
 | Final outcome and failure reason | Phase 2B status and reason code with a plain-language message |
 | Retry information | Attempt number, maximum, and whether the technician has been offered a retry |
 
@@ -202,7 +205,7 @@ PowerShell may be an **internal implementation component**; it must not become t
 
 1. **Baseline: none.** C# calls WinGet and the Office Deployment Tool directly, uses .NET APIs for ACLs, mutex and registry reads.
 2. If a task ever needs PowerShell: fixed, reviewed script text embedded in the signed executable; started hidden (no window); no user input flows into it; output parsed by the engine, never shown to the technician; the scripts are covered by the same tests and static scan as other code.
-3. The Phase 2B PowerShell engine stays frozen as reference, conformance oracle and legacy fallback. It is not part of the 3.0 product.
+3. The Phase 2B PowerShell engine stays frozen in the repository as reference and conformance oracle. It is not part of the 3.0 product and not an operational fallback.
 4. Windows PowerShell 5.1 compatibility matters only for such embedded components; it is not a runtime requirement of the executable.
 5. The Phase 2B RD test scripts (`Test-ElevationContext.ps1`, `Get-InstallState.ps1`) are **IT validation tooling**, not part of the product.
 

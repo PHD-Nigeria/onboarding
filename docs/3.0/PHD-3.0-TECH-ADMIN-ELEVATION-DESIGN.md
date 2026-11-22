@@ -6,6 +6,8 @@
 
 **Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
 
+**Final readiness review (2026-11-22):** the hash on a download page is **informational only**; trust comes from a signed release manifest verified independently (IT Verification Record). Decision 26 is resolved as a **protected-location rule**. Decision 27 is resolved as a **policy** (no security setting weakened, no public-trust claim). Catalogue rollback has no override. See `PHD-3.0-FINAL-DESIGN-READINESS.md`.
+
 ## 1. The model
 
 A technician signs in as **TECH** (standard user). A separate **ADMIN** account supplies credentials through the Windows UAC dialog. The installs are **machine-wide**. Three identities must always be kept apart in code, logs and reports:
@@ -36,7 +38,7 @@ Your override allows a separate signed helper executable operating behind the ma
 | Form | How it works | Security effect | Verdict |
 |---|---|---|---|
 | **One executable, two modes** | UI mode and `--elevated-helper` mode in `PHD-Installer.exe`; UAC starts the same file in helper mode (no UI loaded) | One file, one hash, one signature to publish | **Recommended** (simplest) |
-| **Separate signed helper embedded in the exe** | `PHD-Installer.exe` carries the helper; at elevation, a first elevated stage (still `PHD-Installer.exe`) copies the helper to an admin-only folder, verifies its SHA-256 and signature, and launches it from there | The long-running privileged work runs from a protected path, **but the first elevated stage is still started from the file the technician launched**, so the initial substitution risk (security design section 5) is **not removed** | Acceptable if you want a distinct, separately signed privileged component; adds a stage and a file copy |
+| **Separate signed helper embedded in the exe** | `PHD-Installer.exe` carries the helper; at elevation, a first elevated stage (still `PHD-Installer.exe`) copies the helper to an admin-only folder, verifies its SHA-256 and signature, and launches it from there | The long-running privileged work runs from a protected path, **but the first elevated stage is still started from the file the technician launched**, so the initial substitution risk (security design section 5) is removed for standard users **only** by the protected-location rule (decision 26: the file must sit in a folder a standard user cannot modify) | Acceptable if you want a distinct, separately signed privileged component; adds a stage and a file copy |
 | **Helper shipped as a second download** | Technician obtains two files | Contradicts "primary downloadable product is `PHD-Installer.exe`" | **Rejected** |
 
 Either acceptable form keeps the technician in **one window**: the helper never shows UI; its only visible element is the Windows UAC dialog. "Signed" at zero cost means signed with a self-signed or internal certificate, not publicly trusted (security design 6).

@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Amendment A2 Change Record
 
+*Historical record. Later documents supersede it where they differ: the generator is repository-only (decision 23), hosting is Microsoft 365 for the executable (decision 22, provisional), and the portal hash is informational only (final readiness review).*
+
 **Status: DESIGN ONLY.** Date: 2026-11-22. Overrides conflicting earlier decisions. Nothing was implemented, pushed, merged, deployed, published or purchased. Zero additional cost is unchanged.
 
 ## 1. Requirement coverage

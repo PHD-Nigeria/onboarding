@@ -4,6 +4,8 @@
 
 **Amendment A2, decision resolution (2026-11-22):** decisions 22 to 25 are recorded as provisional direction; this document gains `purpose`, `minAppVersion` and release-manifest rollback fields (section 7B2). See `PHD-3.0-RELEASE-ARCHITECTURE.md` and `PHD-3.0-DECISION-REGISTER.md`.
 
+**Final readiness review (2026-11-22):** the hash on a download page is **informational only**; trust comes from a signed release manifest verified independently (IT Verification Record). Decision 26 is resolved as a **protected-location rule**. Decision 27 is resolved as a **policy** (no security setting weakened, no public-trust claim). Catalogue rollback has no override. See `PHD-3.0-FINAL-DESIGN-READINESS.md`.
+
 **Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
  Examples use only the six approved applications and values already present in registry 1.1. **No package ID, installer URL, hash or version has been invented.** Fields that need evidence are `null` with an explicit status. Nothing here changes the Phase 2B registry.
 
@@ -261,7 +263,7 @@ Describes the downloadable product so the portal page and the application can bo
 }
 ```
 
-Rules: `sha256` is 64 hex and `sizeBytes` a positive integer in a real release (both `null` here because no build exists); `channel` is `unsigned-development` or `internal-signed`; `locations` lists only approved hosts and never contains a script. The portal shows these values; a technician (or IT) compares the downloaded file's SHA-256 with them. The application never downloads code and does not read this manifest to update itself (no self-update).
+Rules: `sha256` is 64 hex and `sizeBytes` a positive integer in a real release (both `null` here because no build exists); `channel` is `unsigned-development` or `internal-signed`; `locations` lists only approved hosts and never contains a script. The portal shows these values **for information only**; a hash on the page is never an authority. Authority comes from the manifest **after its signature is independently verified** against the pinned release key by the Release Verifier or by a previously verified copy of the application (release architecture 3). The application never downloads code and does not read this manifest to update itself (no self-update).
 
 **Bundle sources (data only).** The application reads the catalogue bundle from, in order: an imported file, a newer bundle fetched over HTTPS from the portal's static bundle files, the embedded bundle. It uses the newest that passes every check (signature, key, schema, unexpired, sequence not lower than the highest seen). Failing all, provisioning is blocked with instructions.
 

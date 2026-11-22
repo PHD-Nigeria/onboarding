@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Decision Register
 
+**Superseded in part by `PHD-3.0-OPEN-DECISIONS.md` (final readiness review), which holds the full blocker register with evidence and owners.**
+
 **Status: DESIGN ONLY.** Updated 2026-11-22 after the Amendment A2 decision resolution. Nothing is implemented, pushed, merged, deployed or purchased. Detail lives in `PHD-3.0-RELEASE-ARCHITECTURE.md` and `PHD-3.0-ARCHITECTURE-DECISIONS.md`.
 
 **How to read the status column.** *Provisional* means I recorded your direction as the design; it becomes final when you confirm it after the blockers are cleared. *Open* means still waiting for you. Nothing below is marked approved on your behalf.
@@ -17,8 +19,8 @@
 
 | # | Decision | Why it is needed | Options | Recommendation |
 |---|---|---|---|---|
-| 26 | **Where the technician first runs the executable** | The first elevated stage is the downloaded file, and zero cost cannot prevent its substitution in a user-writable folder (release architecture 6) | (a) Run from the Downloads folder with hash check; (b) IT places the exe on the laptop during imaging; (c) copy to an admin-only folder by IT first | Prefer (b) or (c) where feasible; (a) only with the hash check as a hard step. Needs your choice |
-| 27 | **Windows trust for the zero-cost certificate** | Self-signed or internal certificates are not publicly trusted; Smart App Control may refuse them; UAC may show "unknown publisher" (release architecture 7) | (a) Test machines only, accept warnings; (b) IT deploys the internal certificate to Trusted Publishers on managed machines; (c) use App Control for Business by publisher or hash **only if PHD already runs it**; (d) another launch route | None until the clean-Windows-11 test (decision 14) shows what happens. Adding a trusted root or publisher to the fleet is a security-policy decision for you and IT |
+| 26 | **Where the executable runs** | A standard user must not be able to replace privileged components | See open decisions doc | **Recommended resolution: protected-location rule** (default `%ProgramFiles%\PHD\Installer\`; provisioning disabled elsewhere). Awaiting your confirmation |
+| 27 | **Windows trust for the zero-cost certificate** | Self-signed certificates are not publicly trusted; Smart App Control behaviour unverified | See open decisions doc | **Recommended resolution as policy:** no security setting weakened, no trust claim, fleet trust change only by separate approval; mechanism waits for validation evidence |
 
 ## 3. Earlier decisions still open (1 to 21)
 
@@ -52,7 +54,7 @@
 |---|---|---|---|
 | B1 | Confirm gates V-M1 to V-M8 in PHD's Microsoft 365 tenant, or tell me to treat the direction as rejected | PHD IT | Final decision 22 |
 | B2 | Approve (or refuse) a clean Windows 11 test of Smart App Control and SmartScreen with a self-signed build, on a controlled test machine only | You | Decision 27; pilot feasibility |
-| B3 | Choose first-run location policy (decision 26) | You | Distribution procedure |
+| B3 | Confirm the protected-location rule (decision 26) | You | Distribution procedure |
 | B4 | Name two key custodians and the offline machine (decision 8) | You | Signing design; decision 25 final |
 | B5 | Approve the deployment change that points Netlify at a 3.0 portal folder, when the time comes | You | Any publication of the 3.0 portal |
 | B6 | Run RD-01 to RD-07 on controlled Windows machines | PHD IT | Any 3.0 implementation authorisation |

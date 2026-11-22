@@ -4,6 +4,8 @@
 
 **Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`. The **real-executable series AT-D (section 4B) is mandatory** alongside AT-M.
 
+**Final readiness review (2026-11-22):** the hash on a download page is **informational only**; trust comes from a signed release manifest verified independently (IT Verification Record). Decision 26 is resolved as a **protected-location rule**. Decision 27 is resolved as a **policy** (no security setting weakened, no public-trust claim). Catalogue rollback has no override. See `PHD-3.0-FINAL-DESIGN-READINESS.md`.
+
 **Amendment A1 (2026-11-22):** the **single-window installation experience (series AT-M, section 4A) is a mandatory acceptance requirement.** PHD Installer 3.0 cannot be accepted unless AT-M1 to AT-M10 pass on Windows with evidence. Rule that carries over from Phase 2B: **Linux or mocked results are never presented as Windows evidence.** A "Windows" test passes only with recorded evidence from a real machine.
 
 Test kinds: **U** unit (fake probes), **I** integration (real components, no Windows), **S** security (hostile input), **W** Windows (real device, manual or scripted, evidence kept). Folders follow the proposed `tests/{unit,integration,security,windows}`. Tooling: xUnit, Pester (Windows PowerShell 5.1 ships an older Pester; the free current one can be installed), built-in Windows tools, the existing diagnostic scripts, the existing Node tests for the portal. All free.
@@ -86,6 +88,10 @@ For each row the **same scenario** runs against the Phase 2B mock suite and the 
 | **AT-D15** | Catalogue update: HTTPS retrieval and manual import both pass through the same verifier; tampered, expired, lower-sequence and unknown-schema files are refused; the app never fetches or launches code | U + W |
 | **AT-D16** | Legacy exclusion: the publish folder of the 3.0 portal contains none of the Phase 2B generator or engine files and no `.cmd`, `.bat` or `.ps1` | S |
 | **AT-D17** | Helper integrity drill: swap the exe, a planted DLL and (if the separate-helper form is chosen) the extracted helper; each is detected or ignored as designed; record what is **not** prevented | W |
+| **AT-D18** | **Protected-location rule:** from Downloads, Desktop and a user-writable folder the app opens but provisioning is disabled and no elevation is requested; from the protected folder it proceeds; a standard user cannot replace or modify the exe or any helper file there; a junction in the path is refused; the helper exits if started from an unsafe path | W |
+| **AT-D19** | **Hash trust:** the procedure refuses a file that matches the portal page but not the signed manifest; a doctored page with a matching doctored hash is detected by the IT Verification Record and the manifest signature | U + W (drill) |
+| **AT-D20** | **No credential exposure:** administrator credentials are entered only in the Windows consent dialog; the app, helper, pipe, logs, reports, crash dumps and memory dumps taken during a session contain no credential | W |
+| **AT-D21** | **Catalogue rollback has no override:** a lower-sequence bundle is refused by retrieval and by manual import, with or without ADMIN rights; the floor holds after the state folder is removed; no option exists to bypass | U + W |
 
 ## 4A. Mandatory: single-window installation experience (AT-M)
 
