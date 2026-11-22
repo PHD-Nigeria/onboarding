@@ -1,0 +1,154 @@
+# PHD Installer 3.0: System Architecture
+
+**Status: DESIGN ONLY. PROPOSED, not approved.** Nothing in this document has been implemented. No code, registry, installer behaviour, deployment or Netlify setting was changed. Phase 2B Windows validation (RD-01 to RD-07) has **not** been run; nothing here assumes it has passed. Not production-ready.
+
+Date: 2026-11-22. Design branch `design/phd-installer-3.0` (from `phase-2b/installer-reliability` at `78f6d89`).
+
+## 1. Objective and hard constraints
+
+A Ninite-style corporate provisioning platform for PHD Nigeria: a **native Windows desktop application** ("PHD Installer") plus a **web management portal**. Technicians pick a department profile, review approved applications, authorise with a separate ADMIN account through UAC, and get verified installs, protected logs and structured reports.
+
+Constraints that shaped every choice: **zero additional cost** (no purchase, no subscription, no credit card, no paid cloud or certificate); the six approved applications and their identifiers unchanged; install missing apps only; IT administrator is the sole approver; AnyDesk restricted to IT Support; TECH never gets permanent admin rights; admin credentials never stored or transmitted; Phase 2B reliability behaviour preserved.
+
+## 2. Recommended architecture in one page
+
+| Layer | Recommendation | Cost |
+|---|---|---|
+| Desktop UI | C#, **.NET 10 LTS**, WPF, self-contained | 0 |
+| Installation engine | Phase 2B logic **reused first** (embedded and driven by C#), then ported module by module to C# behind interfaces, with the Phase 2B scenarios as conformance tests | 0 |
+| Elevation | Separate small **elevated helper** (`PHD.Installer.Elevation.exe`) started through Windows UAC (`runas`); the helper **re-validates every request itself** against a signed catalogue; **named pipe** with restrictive ACL for sanitised progress | 0 |
+| Catalogue and manifests | **Static, versioned JSON** bundle (catalogue + profiles) signed **offline** (ECDSA P-256, detached signature, pinned public keys, expiry, sequence number) | 0 |
+| Portal | **Static**, existing HTML/CSS/JS on existing Netlify; **no backend**; audit viewer reads local report files in the browser only | 0 within the free allowance (see register) |
+| Audit | Local protected logs and JSON; sanitised completion reports; technicians hand reports to IT through an existing channel; the portal can *view* them locally | 0 |
+| Signing | Unsigned builds for development; **self-signed or internal-CA certificate for isolated testing and for PHD-managed machines only**; **no claim of public trust** | 0 |
+
+Two statements the rest depends on:
+
+1. **The signed catalogue is the only authority.** The desktop app and the helper accept an install request only if every application ID exists, is `approved` and is eligible in the signed catalogue. A compromised UI, portal or request file can therefore only ask for things IT has already approved.
+2. **Zero cost cannot buy public publisher trust.** The executable will show as "unknown publisher" outside machines that trust PHD's own certificate. That is documented as a limitation, not hidden (see `PHD-3.0-SECURITY-ARCHITECTURE.md` and the zero-cost register).
+
+## 3. Components and boundaries
+
+```mermaid
+flowchart LR
+  subgraph TECH["TECH session (standard user)"]
+    UI["PHD.Installer.App (WPF UI)"]
+    CAT["PHD.Installer.Catalogue (verify signed bundle)"]
+    REP["PHD.Installer.Reporting (sanitised reports)"]
+  end
+  subgraph ADMINCTX["Elevated process (ADMIN, via UAC)"]
+    HELP["PHD.Installer.Elevation (helper)"]
+    ENG["PHD.Installer.Engine (preflight, install, verify)"]
+  end
+  subgraph MACHINE["Machine"]
+    WG["WinGet / App Installer"]
+    ODT["Office Deployment Tool"]
+    LOGS["C:\\ProgramData\\PHD Installer (protected)"]
+  end
+  subgraph WEB["Static web (Netlify)"]
+    PORTAL["Portal: catalogue, profiles, request builder, audit viewer"]
+    BUNDLE["catalogue bundle + signature (static files)"]
+  end
+  OFFLINE["Offline signing workstation (IT)\nprivate key never online"]
+  UI -- "UAC prompt (ADMIN credentials typed in Windows, never seen by app)" --> HELP
+  UI <-- "named pipe, ACL, schema-validated, sanitised events" --> HELP
+  HELP --> ENG --> WG
+  ENG --> ODT
+  ENG --> LOGS
+  HELP --> LOGS
+  PORTAL --- BUNDLE
+  OFFLINE -- "signs bundle" --> BUNDLE
+  BUNDLE -- "download, then verify with pinned public key" --> CAT
+  CAT --> UI
+  CAT --> HELP
+  LOGS -- "sanitised completion report (readable)" --> REP
+```
+
+ASCII equivalent for the key flow:
+
+```
+ IT (offline)        Netlify (static)         TECH laptop session            ADMIN (UAC)
+ sign bundle ----->  bundle + .sig  ----->   App verifies bundle
+ (private key        (public, no secrets)    UI: profile, apps, review
+  stays offline)                                  |  runas (UAC, ADMIN typed in Windows)
+                                                  v
+                                             Helper (elevated, ADMIN context)
+                                              1 re-verifies bundle + expiry + sequence
+                                              2 re-validates request vs catalogue
+                                              3 protected folders, mutex
+                                              4 resolves WinGet in THIS context
+                                              5 install -> verify -> retry rules
+                                              6 full logs (admin only) + summary
+                                                  | sanitised events over pipe
+                                             UI shows progress, results, report
+```
+
+| Component | Runs as | Trusts | Must never |
+|---|---|---|---|
+| `PHD.Installer.App` | TECH | Nothing from the portal without signature check | Hold admin rights, see credentials, execute installs itself |
+| `PHD.Installer.Elevation` | ADMIN (elevated) | Only the signed bundle and its own checks, never the UI | Accept a path, command, URL or free text from the UI |
+| `PHD.Installer.Engine` | Inside the helper | Catalogue values | Run anything not derived from a verified catalogue entry |
+| `PHD.Installer.Catalogue` | Both | The pinned public key(s) | Fetch code, follow redirects to unknown hosts, accept an expired or lower-sequence bundle |
+| `PHD.Installer.Reporting` | Both | | Include computer or user names in the user-readable report |
+| Portal | Browser | | Hold any private key, any secret or any audit data it receives from a server |
+
+## 4. Security boundaries
+
+1. **Network to machine:** everything downloaded (bundle, WinGet packages, Office via ODT) is verified before use; the catalogue is verified by signature; WinGet verifies its own manifest hashes.
+2. **TECH to ADMIN:** the UAC boundary. Only validated, schema-limited requests cross it.
+3. **Machine-wide state:** `C:\ProgramData\PHD Installer` with the Phase 2B protected ACL model (SYSTEM and Administrators only; a separate sanitised summary folder readable by users).
+4. **Offline to online:** the signing key exists only on an offline workstation. The browser, the repository and Netlify never hold it.
+
+## 5. What is static and what needs a backend
+
+| Feature | Static (zero cost) | Needs a backend |
+|---|---|---|
+| Browse catalogue, profiles, publishers, versions, hashes, verification methods | Yes (reads the signed bundle) | |
+| Department profiles | Yes (part of the bundle) | |
+| Application approvals and change history | Yes: approvals are reviewed commits plus a signed release; history is Git history and release records | A workflow UI with approver login would need a backend; not recommended |
+| Application lifecycle (proposed, approved, deprecated) | Yes (a field in the signed catalogue) | |
+| Provisioning request builder (department, apps, machine label) | Yes: produces a request file locally in the browser | Online approval of each request |
+| Audit history and dashboard | **Local only:** an audit viewer loads report files chosen by the user and aggregates them in the browser. Nothing is uploaded | Automatic central collection, real-time dashboard, cross-device queries |
+| Device inventory and single-use request tracking across devices | No | Yes |
+| Portal login and role-based access | Not on the free tier as far as I could verify (see register) | Yes |
+
+**Recommendation: no backend now.** A backend would hold audit data about people and devices (a data-protection question for the DPO), would need authentication, uptime and maintenance, and nothing in the first release requires it. If the need is proven later, a free-tier option is discussed in the register with its limits.
+
+## 6. Data flows
+
+1. **Release:** IT edits the catalogue by reviewed commit; an approver signs the bundle offline; the signed bundle is committed as static files; the portal and the app both read it.
+2. **Provision:** the app loads the bundle (bundled at build time and/or downloaded), verifies signature, key ID, expiry and sequence; the technician selects a profile and apps; the app asks for elevation; the helper repeats verification and validation; installs run; the helper writes protected logs, a JSON report and a sanitised summary; the UI shows results from sanitised events and the summary.
+3. **Audit:** the sanitised completion report goes to IT by the channel PHD already uses (decision needed); the portal's audit viewer reads such files locally.
+
+## 7. Assumptions (not verified)
+
+- Windows 11 64-bit primary, Windows 10 64-bit secondary if in the fleet; Windows PowerShell 5.1 present.
+- WinGet works for an elevated ADMIN account in some supported way. **This is the open question RD-03 and RD-04 answer, and the 3.0 design has alternatives if it fails** (`PHD-3.0-TECH-ADMIN-ELEVATION-DESIGN.md`).
+- PHD can distribute the app by a channel IT controls (USB, internal share or existing Microsoft 365 storage) and can publish its signing public-key fingerprint out of band.
+- New laptops may not be enrolled in any management system when the tool runs; therefore the tool does not rely on pre-installed trust.
+- Windows 11 **Smart App Control** (if enabled on a fresh image) may block an app signed with a non-public certificate. **Not verified; must be tested on a clean Windows 11 image before any pilot.**
+
+## 8. Principal risks
+
+| Risk | Impact | Treatment |
+|---|---|---|
+| Phase 2B behaviour on Windows is unproven | The 3.0 engine would inherit untested assumptions | Phase 0 gate: RD-01 to RD-07 reviewed first |
+| WinGet unavailable to the ADMIN context | Machine-wide installs fail | Elevation design: provisioning for all users, profile preparation, controlled vendor installers (D3), none assumed |
+| No public code-signing trust | Warnings, possible Smart App Control block | Documented limitation; managed-machine trust; test early |
+| Software private key (no HSM) | Weaker key protection than hardware custody | Offline workstation, encrypted storage, two-person custody; use an already-owned hardware token if one exists; do not purchase |
+| Scope growth ("enterprise-grade") | Cost and complexity | Static portal, no backend, small helper, incremental porting |
+| .NET lifecycle | .NET 8 and 9 reached end of support on 10 November 2026 | Target .NET 10 LTS (supported to November 2028) |
+
+## 9. Repository structure (evaluation of the proposal)
+
+The proposed layout is sound as a **target**. Recommendation: adopt it **additively** and **do not move anything yet**:
+
+- `apps/desktop/*` and `shared/*` are new folders added in the later phases.
+- `apps/portal` should stay as `site/` until the Netlify configuration change is approved, because `netlify.toml` publishes `site/` and moving it changes deployment configuration.
+- `installer/phase-2b-reference/` is the proposed home for the current `installer/`; moving it is deferred until the Phase 2B generator is either retired or kept as a fallback (decision).
+- `tests/{unit,integration,security,windows}` is adopted for new tests; existing tests stay where they are until a move is approved.
+- `docs/{architecture,security,migration,release}` is adopted; the ten 3.0 documents live in `docs/3.0/` for now and are filed into those folders when the structure is approved.
+
+## 10. Unresolved decisions
+
+Listed in `PHD-3.0-ARCHITECTURE-DECISIONS.md` (section 3). The ones that block Phase 1 are the engine strategy, the approach to hosting the app download, and whether the Phase 2B generator stays as a fallback.

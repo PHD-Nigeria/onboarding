@@ -1,0 +1,120 @@
+# PHD Installer 3.0: Acceptance Test Plan
+
+**Status: DESIGN ONLY, PROPOSED.** No test in this plan exists yet except where marked **(exists)**. Rule that carries over from Phase 2B: **Linux or mocked results are never presented as Windows evidence.** A "Windows" test passes only with recorded evidence from a real machine.
+
+Test kinds: **U** unit (fake probes), **I** integration (real components, no Windows), **S** security (hostile input), **W** Windows (real device, manual or scripted, evidence kept). Folders follow the proposed `tests/{unit,integration,security,windows}`. Tooling: xUnit, Pester (Windows PowerShell 5.1 ships an older Pester; the free current one can be installed), built-in Windows tools, the existing diagnostic scripts, the existing Node tests for the portal. All free.
+
+## 1. Gate zero (Phase 2B, outstanding)
+
+| ID | Test | Kind | Status |
+|---|---|---|---|
+| AT-0.1 | RD-01 to RD-07 per `WINDOWS-RD-01-TO-RD-07-EXECUTION-GUIDE.md` | W | **Not run** |
+| AT-0.2 | Clean Windows 11: does Smart App Control (when on) block an unsigned and a self-signed sample executable? | W | Not run; decides the signing and pilot approach |
+
+## 2. Catalogue and manifest (C)
+
+| ID | Test | Kind |
+|---|---|---|
+| AT-C1 | Valid signed bundle loads | U |
+| AT-C2 | Altered byte anywhere in the bundle is rejected | S |
+| AT-C3 | Wrong key, unknown `keyId`, missing or truncated signature rejected | S |
+| AT-C4 | Expired bundle rejected; boundary at `expiresAt` | U |
+| AT-C5 | Lower `sequence` than stored is rejected; equal accepted; higher stored on success | U |
+| AT-C6 | Higher major `schemaVersion` and unknown fields rejected | S |
+| AT-C7 | Application rules: duplicates, `approved` without approval block, `vendor-installer` enabled without hash and approved host, bad package ID pattern, timeout out of range, `restrictedTo` violated | U |
+| AT-C8 | The six applications in the first bundle are identical in ID, name, method, package ID, verification rule, disk and timeout values to registry 1.1 (contract test against `registry.js`) | I |
+| AT-C9 | No catalogue entry exists for any candidate application beyond the six (design tests already assert this for shipped code) **(partly exists)** | U |
+| AT-C10 | Unsigned bundle accepted only by `unsigned-development` builds; production build has no such path | S |
+
+## 3. Profiles (P)
+
+| ID | Test | Kind |
+|---|---|---|
+| AT-P1 | Five required profiles exist; IDs valid and unique | U **(design version exists)** |
+| AT-P2 | Pending, deprecated or unknown apps cannot appear in a profile | U **(design version exists)** |
+| AT-P3 | `extends` cycles and two-level chains rejected | U **(exists as design test)** |
+| AT-P4 | AnyDesk appears only in IT Support; selecting it elsewhere is refused by the helper | U + S |
+| AT-P5 | Every expansion is a valid request | U **(exists as design test)** |
+
+## 4. Engine conformance (E)
+
+For each row the **same scenario** runs against the Phase 2B mock suite and the C# engine until the PowerShell module is retired.
+
+| ID | Scenario | Kind |
+|---|---|---|
+| AT-E1 | Verified app is never reinstalled (D5) | U |
+| AT-E2 | Statuses and `Ok` rule for all seven statuses | U |
+| AT-E3 | Retry only retryable; state re-check before retry (`verified-before-retry`); max 3 rounds; WinGet re-resolved per round | U |
+| AT-E4 | Timeout: normal, timeout then finished late, still running (`timeout-still-running`, never killed, never retried) | U |
+| AT-E5 | Office: none, target present, other edition, architecture mismatch, empty record; never uninstalled or replaced (D4) | U |
+| AT-E6 | Disk and Windows-build gates; pending reboot and TCP reach are warnings | U |
+| AT-E7 | No usable WinGet: WinGet apps Skipped with remedy; the tool never installs WinGet | U |
+| AT-E8 | Exit codes 0, 1, 2, 3 | U |
+| AT-E9 | Report schema 3 conformance and sanitised report allow-list (exact key list) | U |
+| AT-E10 | On a real machine: Chrome-only provisioning through the helper (TECH + ADMIN) installs and verifies | W |
+| AT-E11 | On a real machine: all six apps in the controlled environment, durations recorded against 15/20/30/90 minute limits | W |
+| AT-E12 | On a real machine: second run reports *Already installed and verified* for every app and runs no installer | W |
+| AT-E13 | On a real machine: existing Microsoft 365 is left untouched and reported | W |
+
+## 5. Elevation and TECH/ADMIN (X)
+
+| ID | Test | Kind |
+|---|---|---|
+| AT-X1 | UAC declined: no change to the machine, clear message | W |
+| AT-X2 | Helper started without elevation exits with code 3 and does not loop | W |
+| AT-X3 | WinGet resolved in the ADMIN context (never TECH's); results recorded per Windows build | W |
+| AT-X4 | Never-signed-in ADMIN profile (RD-04 equivalent) | W |
+| AT-X5 | Original user and elevated user labels correct in the admin report; absent from the sanitised report | W + U |
+| AT-X6 | Request validation: oversize, unknown field, wrong types, injection strings, path characters, duplicate IDs, more than 16 apps, non-approved, ineligible app, wrong bundle hash or sequence | S |
+| AT-X7 | Pipe: only the claimed TECH SID can connect; another user is refused; second connection refused; client image mismatch refused | W |
+| AT-X8 | A request file or pipe message supplying a path, URL, command or version has no field to carry it | S |
+| AT-X9 | Two concurrent runs: second refused (mutex) | W |
+| AT-X10 | The app never presents a credential field and never writes credentials (code review plus string search plus runtime check of files and command lines) | S + W |
+
+## 6. Security controls (S)
+
+| ID | Test | Kind |
+|---|---|---|
+| AT-S1 | Log folders: ACL read-back equals specification; inheritance off; Users have no access to `logs`, `state`, `run` | W |
+| AT-S2 | Standard user: full log denied; `summary\completion-*.json` readable by full path; contents contain no computer or user names, SIDs or paths | W |
+| AT-S3 | Reparse point, file-in-place-of-folder and untrusted owner at the log root: run refused (exit 2) | W |
+| AT-S4 | Same-file execution: replacing the staged file during verification or run is impossible (non-shareable handle held) | W (for `vendor-installer`, when enabled) |
+| AT-S5 | Run folder removed after the run; no installer output left in readable locations | W |
+| AT-S6 | Replay: older valid bundle refused after a newer one was seen; expired bundle refused | U + W |
+| AT-S7 | Clock set back: behaviour recorded (expected: hygiene only) | W |
+| AT-S8 | Helper substitution drill: swapping the helper in a user-writable folder is detected after start by the self-check; documented limitation confirmed | W |
+| AT-S9 | Unsigned executable behaviour: SmartScreen, Smart App Control, AppLocker/WDAC if used, antivirus; recorded per machine type | W |
+| AT-S10 | Static scan for download-and-run, `Invoke-Expression`, shell string assembly | S |
+
+## 7. Desktop UI (U)
+
+| ID | Test | Kind |
+|---|---|---|
+| AT-U1 | Ten screens in order; back allowed until authorisation, forward-only afterwards | U |
+| AT-U2 | Invalid or expired bundle blocks continuing; unsigned build shows the persistent banner | U + W |
+| AT-U3 | Keyboard-only operation; focus visible; status text labels not colour only | W (manual, free tools such as the built-in screen reader and Accessibility Insights if allowed) |
+| AT-U4 | Retry screen offers only retryable apps | U |
+| AT-U5 | Completion never restarts Windows | W |
+
+## 8. Portal (IDs prefixed AT-PT)
+
+| ID | Test | Kind |
+|---|---|---|
+| AT-PT1 | Portal displays only data from the verified bundle; mismatching bundle shows an error | U (jsdom) |
+| AT-PT2 | Request builder output validates against the request schema | U |
+| AT-PT3 | Audit viewer reads files in the browser only: no network request carries report data (network assertions in jsdom and manual browser check) | U + W |
+| AT-PT4 | Content security policy headers unchanged or tightened; no external scripts | U **(partly exists)** |
+| AT-PT5 | Portal never contains a private key or secret (static scan of the publish folder) | S |
+
+## 9. Operations and zero cost (Z)
+
+| ID | Test | Kind |
+|---|---|---|
+| AT-Z1 | Technology register has no paid item; every dependency licence recorded | Review |
+| AT-Z2 | Build and test run on free tools only from a clean checkout | I |
+| AT-Z3 | Netlify credit use for the portal stays within the free allowance after a deploy dry-run estimate (no deploy performed here) | Review |
+| AT-Z4 | Signing rehearsal on the offline machine with a test key: record produced, key never in repository or browser bundle | W |
+
+## 10. Exit rule
+
+A phase exits only when its tests have run and their evidence is filed. A control with no Windows evidence is described as "designed, not proven".

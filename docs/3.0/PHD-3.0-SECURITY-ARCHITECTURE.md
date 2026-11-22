@@ -1,0 +1,97 @@
+# PHD Installer 3.0: Security Architecture
+
+**Status: DESIGN ONLY, PROPOSED.** Nothing here is implemented. No security shortcut is taken to satisfy the zero-cost rule; where zero cost cannot deliver a control, that is stated in section 9.
+
+## 1. Assets and principals
+
+| Asset | Why it matters |
+|---|---|
+| Catalogue and profiles | They decide what may be installed on staff machines |
+| Catalogue signing key | Compromise lets an attacker approve anything |
+| Elevated helper and its host process | Runs with administrator rights |
+| ADMIN credentials | Typed only into the Windows UAC dialog; the app never sees them |
+| Logs and reports | Contain computer names, user names, paths |
+| Installed applications | Machine-wide software on staff laptops |
+
+| Principal | Trust |
+|---|---|
+| IT administrator (approver) | Sole authority to approve applications; holds the signing key custody |
+| Technician (TECH, standard user) | Operates the tool; can request only approved installs; cannot see full logs |
+| ADMIN account | Supplies elevation through UAC; its credentials are never handled by the app |
+| Portal and its host | Distributes static files; **not trusted** with authority |
+
+## 2. Principles
+
+1. The signed catalogue is the sole authority; everything else is a request.
+2. The helper never trusts the UI, the portal, the pipe peer, command-line text or any file in a user-writable folder.
+3. Every privileged operation is derived from catalogue values and validated by lookup, never by string assembly.
+4. No private key is ever online, in the browser, in the repository or on Netlify.
+5. Fail closed: an invalid, expired or lower-sequence bundle blocks the run. There is no override switch in a production build.
+6. Logs and reports expose the minimum to the minimum audience.
+
+## 3. Threat model
+
+| # | Threat | Attack | Controls | Residual risk |
+|---|---|---|---|---|
+| T1 | **Malicious catalogue change** | Attacker edits the catalogue in the repo, on Netlify, or in transit to add or alter an app | Detached ECDSA P-256 signature over the exact bundle bytes, verified by the app **and** the helper with a pinned public key; unsigned or invalid bundles refused; reviewed commits; two-person rule for signing | A compromised signing key (T11-style) defeats it. Key custody is software-based at zero cost |
+| T2 | **Installer substitution** | Replace the app or helper executable with a malicious one | Distribution from an IT-controlled channel; published SHA-256 of each release, checked out of band; a signed build whose publisher is pinned in the helper's launcher check; on managed machines, publisher or hash rules (AppLocker/WDAC) | Public trust is not available at zero cost. A swapped file before first run is detectable only by the hash check a human performs |
+| T3 | **Package tampering** | Tamper with what WinGet or ODT downloads | WinGet verifies manifest hashes; ODT is fetched through WinGet from the approved package; independent post-install verification; approval review per app; for any future vendor installer: SHA-256 and publisher signature checked on a held-open handle | A compromised upstream manifest with a consistent hash is outside our control; mitigated by review and the optional installed-publisher check |
+| T4 | **Privilege escalation** | Use the helper to run arbitrary code as ADMIN | Helper accepts only a schema-limited request of approved IDs; no paths, commands, URLs or free text; every command and argument comes from the signed catalogue; pipe ACL plus client identity check; helper checks it is elevated and its own integrity; protected run folder | A malicious UI or malware running as TECH can still request approved installs (accepted: idempotent, approved-only) |
+| T5 | **Unauthorised application installation** | Install something not approved, or AnyDesk outside IT Support | Approval flag, lifecycle state and profile eligibility are all checked inside the helper against the signed bundle; the portal is not consulted | An approved but wrong choice by an authorised technician is a process matter |
+| T6 | **TECH/ADMIN context confusion** | Wrong account labelled or authorised; per-user registrations mistaken for machine-wide | Original user taken from the **pipe client identity**, elevated user from the helper's own token, never from arguments; modes `direct-admin`, `same-account-elevation`, `different-account-elevation`, `unknown-context` as in Phase 2B; machine-wide verification only (per-user installs do not count) | Needs RD-03/RD-07 evidence |
+| T7 | **WinGet registration problems** | WinGet absent or not registered for ADMIN; wrong WinGet used | Candidate discovery in the elevated context, first one that runs wins, else apps are *Skipped (retryable)* with a remedy; the tool never installs WinGet itself; never assumes TECH's WinGet is ADMIN's | If no route works, installs stop; remedies listed in the elevation design |
+| T8 | **Log disclosure** | A standard user reads full logs, or a sanitised report leaks identity | Phase 2B ACL model (admin-only logs), sanitised summary with allow-listed keys, read-back ACL verification, reparse-point and owner checks, no sensitive data in messages | ACL behaviour unverified on Windows (RD-07, RD-59) |
+| T9 | **Replay** | Reuse an old bundle or request to force an outdated catalogue or app set | Bundle `sequence` must be at least the highest seen (stored in protected state); expiry; request carries bundle hash and sequence; requests carry no authority beyond the approved set | On a freshly imaged machine there is no stored highest sequence; expiry bounds the window. A truly single-use request across devices needs a backend (not provided) |
+| T10 | **Manifest expiry** | Use a stale bundle to install a withdrawn app | `expiresAt` in the signed bundle (proposed 30 days), checked at app and helper; expired bundle blocks; the clock is the laptop clock | A user with admin rights can change the clock; hygiene control, not a boundary |
+| T11 | **Time-of-check/time-of-use** | Swap a file between verification and execution | Protected run folder; held-open non-shareable handle during hash, signature check and launch; verify bundle bytes once in memory and pass the parsed object; helper image is in a location TECH cannot write where possible | Where the app is run from a user-writable folder, a malicious TECH could swap the helper between UAC start and elevation (section 5) |
+| T12 | **Unauthorised updates** | Silent self-update or upgrade of installed apps pulls in unapproved code | The app has **no self-update**; new versions are distributed by IT; apps are never upgraded by default (D5); an approved version field controls what may be installed | Version policy choice (pinned versus minimum) is a decision |
+| T13 | **Compromised signing key** | Attacker signs a hostile bundle | Offline key, encrypted at rest, two-person custody, audit record of each signing, 30-day expiry, key IDs and revocation by shipping a new app release with a new pin | Software key is weaker than hardware custody; files already distributed stay valid until expiry |
+| T14 | **Compromised portal or GitHub** | Alter static files, request builder or page | Cannot produce a valid signature; bundle, not portal, is authority; branch protection and reviews; private repository | Portal can show misleading information; users must trust the app's own verification screen |
+
+## 4. Signed catalogue and manifest design (summary; formats in the schemas document)
+
+- The bundle is one JSON file (`catalogue-bundle.json`) with a detached signature file. The signature is over the **exact bytes** of the file, so no canonicalisation ambiguity exists.
+- ECDSA P-256 with SHA-256, using .NET's built-in cryptography (no package dependency, no cost). Up to two pinned public keys in the app and helper (current and next); each signature names a `keyId`.
+- The bundle carries `schemaVersion`, `bundleVersion`, `sequence` (monotonic integer), `issuedAt`, `expiresAt`, the catalogue, the profiles and policy values.
+- The provisioning **request** (technician, device label, profile, selected IDs, bundle hash and sequence) is a record for audit and for the helper to validate. It is not an authorisation. Authority comes only from the signed bundle.
+
+## 5. TECH/ADMIN trust boundary and the launch problem
+
+When the technician starts the helper through UAC, Windows launches whatever file is at the helper path. If that file sits in a folder TECH can write, a malicious TECH could replace it between the click and the elevation and receive code execution as ADMIN. This matters only if the person who types the ADMIN credentials is not the person who controls the file (if the technician knows the ADMIN password anyway, no new power is gained).
+
+Controls, in order of preference (none needs money):
+1. Run from read-only or IT-controlled media or a protected path where TECH cannot modify the files.
+2. Sign the helper and pin the publisher; the UAC prompt then names the publisher for machines that trust PHD's certificate (managed machines). On an unenrolled laptop it shows "unknown publisher"; the technician is trained to confirm the release hash instead.
+3. Helper self-checks (image hash against the signed bundle's expected hash for the release) as a **defence in depth only**: by the time the helper checks itself it is already running, so this detects tampering but cannot prevent a swapped file from executing.
+
+This is a **documented limitation**, not a solved problem, at zero cost.
+
+## 6. Zero-cost signing: development, test, and the limit of production trust
+
+| Item | Approach | Limit |
+|---|---|---|
+| Development builds | Unsigned, marked `unsigned-development` everywhere | Isolated test machines only (M1c) |
+| Isolated test and managed fleet | Self-signed or **PHD internal CA** code-signing certificate (free, created with built-in Windows or .NET tooling); thumbprint pinned in the bundle verification and published out of band; on managed machines add it to Trusted Publishers through the management tool PHD already has | **Not publicly trusted.** SmartScreen warnings and "unknown publisher" remain on unmanaged machines. **Windows 11 Smart App Control may block it entirely** (to be tested on a clean image) |
+| Catalogue signing | ECDSA key independent of the Authenticode certificate | Software key |
+| Public trust | **Not available at zero cost.** Free signing offered by SignPath Foundation is limited to open-source projects with an OSI licence and no proprietary components (verified on its terms page), so it does not fit a private internal tool | Accepted limitation; document, do not hide |
+
+**Key protection without paying:** generate the key on an offline Windows machine; store it as a password-protected key file on encrypted removable storage (BitLocker To Go if the edition supports it, else another strong free encryption); two custodians (IT head and a named deputy), sealed copy of the passphrase; sign only on the offline machine; keep an append-only signing record (date, who, bundle hash, sequence). If PHD **already owns** a hardware token that can store a non-exportable key, use it. **Do not buy one.** The browser and repository never receive the key.
+
+## 7. Logging and privacy
+
+Phase 2B's four-folder model carries over. Because logs include personal data (names, device identifiers), the DPO should confirm retention and who may read them. The portal never receives logs.
+
+## 8. Security testing (design)
+
+Hostile inputs for pipe messages and bundle files (oversize, unknown fields, wrong types, injection strings, path characters); signature tamper, wrong key, expired, lower sequence; ACL read-back; reparse-point and owner checks; two concurrent runs; helper started without elevation; UI client identity mismatch; declined UAC. See the acceptance test plan.
+
+## 9. What cannot be delivered securely at zero cost
+
+1. **Publicly trusted publisher identity** (no SmartScreen or Smart App Control reputation).
+2. **Hardware-protected signing key**, unless PHD already owns suitable hardware.
+3. **Automatic central audit collection and real-time dashboards** (needs a backend that holds personal data, authentication and uptime).
+4. **Portal login and per-user access control** on the free hosting tier (not verified as available; assume not).
+5. **Cross-device single-use request tracking.**
+6. **Prevention of helper substitution** when the app runs from a user-writable folder (only detection and procedure).
+
+Each is documented with the free alternative used and its limitation; none is replaced by a weaker silent shortcut.

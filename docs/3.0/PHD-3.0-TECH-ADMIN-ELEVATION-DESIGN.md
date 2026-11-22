@@ -1,0 +1,120 @@
+# PHD Installer 3.0: TECH/ADMIN Elevation Design
+
+**Status: DESIGN ONLY, PROPOSED. Nothing has been tested on Windows.** The Phase 2B evidence for this area is mocks only; RD-03, RD-04 and RD-07 are not run.
+
+## 1. The model
+
+A technician signs in as **TECH** (standard user). A separate **ADMIN** account supplies credentials through the Windows UAC dialog. The installs are **machine-wide**. Three identities must always be kept apart in code, logs and reports:
+
+| Identity | Meaning | Where it comes from |
+|---|---|---|
+| Original user | TECH, who started the app | The **pipe client identity** seen by the helper (not an argument) |
+| Elevated principal | ADMIN, whose token the helper runs under | The helper's own `WindowsIdentity` |
+| Install target | The machine (machine-wide scope) | Fixed by design; per-user installs never count |
+
+## 2. Evaluation of the options requested
+
+| Option | Verdict |
+|---|---|
+| **Separate elevated helper executable** | **Recommended.** Smallest privileged surface; the UI stays unprivileged |
+| Windows UAC (`runas` through the shell) | **Required.** The only way ADMIN credentials are entered without the app seeing them. The app starts the helper with the shell "runas" verb; for a standard user Windows asks for administrator credentials |
+| Named pipe with restrictive ACL | **Recommended for sanitised progress** (see 4). Simpler fallback: sanitised progress file polling |
+| Strict message schemas | **Required** (section 5) |
+| Validation of every privileged operation | **Required**: the helper re-derives everything from the signed bundle |
+| Secure temporary storage | **Required**: protected run folder, not TECH's temp |
+| Process and execution identity verification | **Required, best effort** (section 6) |
+| Signed helper | Desired. Zero cost allows only a self-signed or internal certificate; see the security document for the limits |
+
+## 3. Flow
+
+```mermaid
+sequenceDiagram
+  participant T as TECH (App, standard)
+  participant W as Windows UAC
+  participant H as Helper (ADMIN, elevated)
+  participant G as WinGet / ODT
+  T->>T: verify bundle (signature, expiry, sequence)
+  T->>W: start helper with runas
+  W-->>T: credential prompt (ADMIN typed here; app never sees it)
+  W->>H: helper starts elevated
+  H->>H: elevated? image check? mutex? protected folders
+  H->>H: verify bundle again (own copy), pipe created with ACL
+  T->>H: connect to pipe
+  H->>H: client SID, client image check
+  T->>H: request {bundleHash, sequence, profileId, appIds[]}
+  H->>H: schema + lookup validation against signed bundle
+  H-->>T: accepted / refused (reason code only)
+  H->>H: resolve WinGet in THIS context
+  H->>G: install (timeout), verify independently
+  H-->>T: sanitised progress events
+  H->>H: full log (admin-only), report, sanitised summary
+  H-->>T: completion event, then exit
+```
+
+Failure paths: UAC declined (error 1223) is shown as a normal outcome, nothing runs; the helper started without elevation exits with code 3; two runs at once use the same global mutex as Phase 2B (exit 2); a non-administrator helper never loops.
+
+## 4. Progress channel options
+
+| Option | Security | Cost in complexity | Recommendation |
+|---|---|---|---|
+| A. Named pipe, helper is server | Pipe DACL grants only SYSTEM, Administrators and the TECH SID the UI claimed; **the helper checks the real client SID through impersonation** and the client image; single client; message size limits; sanitised events only | Medium | **Recommended** for a professional progress screen |
+| B. Sanitised progress file in the readable `summary` folder, polled by the UI | No live channel; nothing connects to the helper; file contents are the sanitised event set | Low | Acceptable fallback; choose this if the pipe proves problematic on Windows |
+| C. No live channel; show only the final report | Simplest | Lowest | Matches Phase 2B; weaker experience |
+
+Decision needed. Recommended path: build C or B first (Phase 3), add A only after the Windows evidence shows it behaves, to avoid unnecessary architectural complexity.
+
+## 5. Strict message schema
+
+**Request (UI to helper), version 1:**
+
+| Field | Rule |
+|---|---|
+| `v` | integer, must equal 1 |
+| `type` | the constant `install` |
+| `bundleSha256` | 64 lowercase hex; must equal the helper's own verified bundle |
+| `sequence` | integer; must equal the verified bundle's sequence |
+| `profileId` | optional; must exist in the bundle |
+| `appIds` | array, 1 to 16 items; each matches `^[a-z0-9-]{1,40}$`, exists, is `approved`, is eligible (profile, restricted rules) |
+| `labels` | optional object: `ticket`, `technician`, `deviceLabel`; strings of at most 64 characters from a safe character set; **stored only as audit labels** |
+
+Anything else (unknown fields, extra array items, wrong types, over 16 KB, duplicate IDs) is refused with a reason code. **There is no field for a path, command, argument, URL or version.**
+
+**Events (helper to UI):** `accepted`, `refused{reason}`, `preflight{check,state}`, `appState{appId,status,reason}`, `progress{appId,percent?}`, `complete{overall,summaryFile}`. No computer name, user name, path or command output.
+
+## 6. Identity and integrity checks in the helper
+
+1. `WindowsPrincipal.IsInRole(Administrator)` must be true, else exit 3.
+2. Mutex `Global\PHDInstaller` taken after elevation, before logs (Phase 2B order).
+3. The helper's own image: located in its expected folder; hash compared with the value published in the verified bundle for this release (**detection only**, see the security document section 5).
+4. The pipe: created by the helper with a DACL; one connection accepted; the helper impersonates the client briefly to read its SID and compares with the claimed TECH SID; it resolves the client process image and compares the path (and hash where available) with the expected UI image. Mismatch: refuse, log, exit.
+5. All validation uses the helper's own verified copy of the bundle. It never reads a catalogue or manifest supplied by the UI.
+
+## 7. WinGet per-user registration: how machine-wide install works
+
+**Facts to keep in mind (not assumed solved):** WinGet ships in the App Installer package, which is registered per user. A WinGet visible to TECH is not automatically visible or runnable under ADMIN, and a never-signed-in ADMIN profile may have none registered. Phase 2B resolves WinGet *inside the elevated context* and never uses TECH's copy. RD-03 and RD-04 test this.
+
+Resolution in the helper (as Phase 2B): `Get-Command`-equivalent search, the all-users package location, the App Installer folder; the first candidate that runs `--version` wins; else WinGet apps are *Skipped (retryable)* with a remedy and the tool never installs WinGet.
+
+**If RD-03/RD-04 show that ADMIN has no usable WinGet, the options are (all to be evaluated with evidence, none chosen or assumed):**
+
+| Route | How | Costs and limits |
+|---|---|---|
+| R1. Prepare the ADMIN profile once | Sign in once as ADMIN so App Installer registers; document as a procedure | Free; needs the registration to happen at first sign-in on that Windows build |
+| R2. Provision App Installer for all users in the image | A one-time IT image step using Microsoft's package (obtained and approved by IT) | Free; requires an approved source for the package and testing |
+| R3. Controlled vendor installers (D3) | Schema supports `vendor-installer` with approved HTTPS source, SHA-256, signature, fixed arguments; **disabled and empty** until you approve specific apps; **no URL or hash is recorded for any current app** | Free; each app needs verified evidence before enabling |
+| R4. WinGet COM or PowerShell client modules | Considered; they rely on the same per-user package registration, so they do not remove the problem | Rejected for now |
+| R5. Prompt for ADMIN credentials inside the app and start a process as ADMIN | **Rejected permanently.** Violates the rule that the app never handles administrator credentials |
+
+## 8. Machine-wide installation specifics
+
+- Install scope is `machine`. Per-user installs do not satisfy verification.
+- Office is machine-wide through ODT; existing or uncertain Office is never changed (D4).
+- Verification looks for machine-wide evidence only (executable under Program Files or HKLM uninstall registration), as in Phase 2B.
+
+## 9. Credential handling rules (non-negotiable)
+
+The app has no password field, never calls credential APIs, never writes credentials anywhere, and never sends anything about credentials to the portal. Command lines and logs contain no secrets. The portal receives no data at all.
+
+## 10. Evidence needed before this design can be called validated
+
+RD-01 to RD-07 (WinGet in ADMIN context, elevation quoting and identity labelling, log ACL, summary access) plus new tests: pipe ACL and client identity, helper started non-elevated, hostile messages, declined UAC, Smart App Control on a clean Windows 11 image, and signed-helper UAC publisher display on managed and unmanaged machines.
