@@ -28,7 +28,7 @@ At run time the file extracts the engine to an administrator-only folder, verifi
 **Questions for you:**
 - **M1a.** Do you approve this two-part layout?
 - **M1b.** Certificate type. A public-CA code-signing certificate is trusted by Windows automatically. An internal CA or self-signed certificate works only if the signer's thumbprint is pinned in the engine and (optionally) the certificate is deployed to laptops. Which do you have or intend to obtain?
-- **M1c.** Until a certificate exists, should the installer (i) be built only as an clearly labelled UNSIGNED development channel that refuses nothing but says so loudly, or (ii) not be released for staff laptops at all?
+- **M1c.** Until a certificate exists, should the installer (i) be built only as a clearly labelled UNSIGNED development channel that says so loudly, or (ii) not be released for staff laptops at all?
 
 ## M2. Execution policy
 
