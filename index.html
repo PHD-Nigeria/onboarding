@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PHD Onboarding Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <span class="mark">PHD Onboarding Tool</span>
+    <span class="top-note">Laptop software setup for IT</span>
+  </header>
+
+  <main class="layout">
+    <section class="picker" aria-labelledby="h-pick">
+      <h1 id="h-pick">Pick the software. Get one installer.</h1>
+      <p class="lede">Tick what the laptop needs, download the installer, and run it on that laptop.</p>
+
+      <div class="bulk">
+        <button type="button" id="select-all" class="link-btn">Select all</button>
+        <button type="button" id="clear-all" class="link-btn">Clear selection</button>
+      </div>
+
+      <div id="app-list" class="app-list"></div>
+    </section>
+
+    <aside class="receipt" aria-labelledby="h-receipt">
+      <h2 id="h-receipt" class="receipt-title">Your installer</h2>
+      <div class="file-chip">
+        <span class="file-name" id="file-name">PHD-Installer.cmd</span>
+        <span class="file-count" id="count">Nothing selected</span>
+      </div>
+      <ul id="summary-list" class="summary-list"></ul>
+
+      <button type="button" id="build" class="build" disabled>Download installer</button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <ol class="steps">
+        <li>Copy the downloaded file to the new laptop.</li>
+        <li>Double-click it and approve the Windows prompt.</li>
+        <li>Wait for the results screen. Each app shows whether it installed.</li>
+      </ol>
+      <p class="fine">Windows may warn about a file from the internet. Choose More info, then Run anyway. Results are also saved in C:\ProgramData\PHD Onboarding\logs.</p>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
