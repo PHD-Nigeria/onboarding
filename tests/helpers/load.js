@@ -3,5 +3,5 @@
 // update this file only; the tests themselves must not change.
 const path = require('path');
 module.exports = function load() {
-  return require(path.join(__dirname, '..', '..', 'app.js'));
+  return require(path.join(__dirname, '..', '..', 'js', 'generator.js'));
 };
