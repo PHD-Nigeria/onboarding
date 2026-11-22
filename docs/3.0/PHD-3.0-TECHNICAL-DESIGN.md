@@ -2,6 +2,8 @@
 
 **Status: DESIGN ONLY, PROPOSED.** No code exists for any item below.
 
+**Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
+
 **Amendment A1 (2026-11-22):** the dashboard (sections 3.1 to 3.6), the orchestration model (4.0) and the packaging statement in section 2 are new or changed. The product is `PHD-Installer.exe`; the single-window live installation experience is a mandatory acceptance requirement.
 
 ## 1. Solution layout (new projects, added in later phases)
@@ -22,8 +24,20 @@ Dependencies point inwards: App and Elevation reference Engine, Catalogue, Repor
 
 - **.NET 10 LTS** (verified: .NET 8 and .NET 9 end support on 10 November 2026; .NET 10 is supported through November 2028). WPF is part of .NET on Windows.
 - **Self-contained, win-x64** publish so a fresh laptop needs no runtime. Size has not been measured; expect tens to low hundreds of MB; measure in Phase 2. Trimming is not assumed (WPF trimming support is limited).
-- **Distribution.** The product is delivered as **`PHD-Installer.exe`** (one executable, UI mode and elevated-helper mode) with a published SHA-256, from a channel IT controls. **Open technical issue:** a self-contained single-file WPF publish may extract native files at start-up; where they land and whether the elevated process would load files a standard user can modify must be tested in Phase 2. If unacceptable, the decision is between a protected side-file layout (still launched through `PHD-Installer.exe`) and another packaging. No MSI or MSIX authoring tool is proposed (licence and signing uncertainty).
+- **Distribution.** The product is delivered as **`PHD-Installer.exe`** (one executable, UI mode and elevated-helper mode) with a published SHA-256, from a channel IT controls. **Open technical issue:** a self-contained single-file WPF publish may extract native files at start-up; where they land and whether the elevated process would load files a standard user can modify must be tested in Phase 2. If unacceptable, the decision is between a protected side-file layout (still launched through `PHD-Installer.exe`) and another packaging. No MSI or MSIX authoring tool is proposed (licence and signing uncertainty). The executable has **its own graphical interface and contains everything** (section 2A); the technician never receives a script.
 - **Build tooling:** .NET SDK and VS Code (both free). Visual Studio Community is **not assumed** (its licence restricts proprietary development in enterprise-size organisations; see register).
+
+## 2A. What is inside `PHD-Installer.exe`
+
+| Capability | Where it lives |
+|---|---|
+| Ten screens and the installation dashboard | WPF UI in the executable |
+| Application catalogue and department profiles | Embedded signed bundle (works offline); a newer bundle may be fetched as data from the portal or imported from a file; accepted only after signature, key, schema, expiry and sequence checks |
+| Installation orchestration, per-application live status, elapsed-time tracking | Session orchestrator (elevated helper) feeding the dashboard |
+| Independent verification and final reporting | Engine and reporting libraries in the executable |
+| Elevated helper | A mode of the same executable (recommended) or a separate signed helper embedded in it and operating behind the one window (see elevation design 2A) |
+
+**Rule.** The product contains no `.cmd`, `.bat` or `.ps1` that a technician is told to run, and it does not generate or download such files.
 
 ## 3. Application flow and screens
 
@@ -167,6 +181,16 @@ Phase 2B's structure (data, probes, logic, run) maps to C# as:
 6. Close the handle after the process exits; delete the run folder.
 
 For WinGet, the package download and hash verification are done by WinGet itself; the engine adds independent post-install verification (file or registry evidence, and optionally the publisher of the installed main executable). A stricter "stage, verify, then run" mode using `winget download` is possible but needs installer-type knowledge per package, so it is **not** in the baseline.
+
+### 4.3 PowerShell policy (Amendment A2)
+
+PowerShell may be an **internal implementation component**; it must not become the technician-facing application.
+
+1. **Baseline: none.** C# calls WinGet and the Office Deployment Tool directly, uses .NET APIs for ACLs, mutex and registry reads.
+2. If a task ever needs PowerShell: fixed, reviewed script text embedded in the signed executable; started hidden (no window); no user input flows into it; output parsed by the engine, never shown to the technician; the scripts are covered by the same tests and static scan as other code.
+3. The Phase 2B PowerShell engine stays frozen as reference, conformance oracle and legacy fallback. It is not part of the 3.0 product.
+4. Windows PowerShell 5.1 compatibility matters only for such embedded components; it is not a runtime requirement of the executable.
+5. The Phase 2B RD test scripts (`Test-ElevationContext.ps1`, `Get-InstallState.ps1`) are **IT validation tooling**, not part of the product.
 
 ## 5. Logging and reports
 

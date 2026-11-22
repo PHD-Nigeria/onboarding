@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Implementation Roadmap
 
+**Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
+
 **Amendment A1 (2026-11-22):** the single-window `PHD-Installer.exe` dashboard is a mandatory acceptance requirement (AT-M series) and shapes Phases 2, 3, 6 and 7. The `.cmd` generator is legacy and never primary.
 
 **Status: DESIGN ONLY, PROPOSED.** No phase below is authorised except Phase 1 (this design) once you approve it. Every phase ends at an exit gate that needs your explicit approval before the next begins. All tooling is free. Durations are deliberately not estimated: they depend on test-machine and account availability that I cannot see.
@@ -61,10 +63,10 @@
 | | |
 |---|---|
 | Objectives | Static portal for catalogue, profiles, request builder and local audit viewer |
-| Tasks | Extend existing `site/` (no framework unless it gives a clear advantage; none identified); read the signed bundle; request builder; audit viewer with client-side file reading; privacy review by the DPO |
+| Tasks | Extend existing `site/` (no framework unless it gives a clear advantage; none identified): **download page for the real `PHD-Installer.exe`** (version, SHA-256, release notes, from the signed release manifest); decide where the file is hosted; read the signed bundle for catalogue and profile views; optional request file; audit viewer with client-side file reading; **keep the Phase 2B generator out of the 3.0 portal path (remove or isolate under a labelled legacy path, decision 23)**; privacy review by the DPO |
 | Dependencies | Schemas approved (Phase 1) |
 | Deliverables | Portal on a branch, tests, no deployment |
-| Acceptance criteria | Portal shows only bundle data; no data leaves the browser; request files validate against the schema |
+| Acceptance criteria | Portal shows only bundle data; no data leaves the browser; request files validate against the schema; the download page serves the real executable with a matching hash; no script is generated or offered (AT-D2 to AT-D4) |
 | Security risks | Misleading display if the portal is compromised; content security policy |
 | Zero-cost tooling | Existing HTML, CSS, JavaScript; jsdom tests |
 | Exit criteria | Review; deployment still needs separate approval |
@@ -74,7 +76,7 @@
 | | |
 |---|---|
 | Objectives | The app consumes portal-published bundles and request files; the portal reads app reports |
-| Tasks | Bundle download and verification flow; request import; report import; version and expiry handling; offline behaviour |
+| Tasks | **Bundle fetch (data only) and import flow with the full verification**; embedded-bundle fallback; request import; report import; version and expiry handling; offline behaviour (AT-D5, AT-D6) |
 | Dependencies | Phases 3 and 4 |
 | Deliverables | Integrated flow, test evidence |
 | Acceptance criteria | Expired, replayed and tampered bundles blocked; offline use with a local bundle works |

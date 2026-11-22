@@ -6,6 +6,8 @@ Date: 2026-11-22. Design branch `design/phd-installer-3.0` (from `phase-2b/insta
 
 **Amendment A1 (2026-11-22):** the product is a native **`PHD-Installer.exe`** with a **single-window live installation dashboard** (section 2A). The CMD generator is Phase 2B legacy and a controlled fallback only. This amendment also changes two earlier proposals: the live progress channel is now mandatory (it was "later"), and the engine strategy no longer starts by embedding the PowerShell engine (see the migration matrix). Full list: `PHD-3.0-AMENDMENT-1-CHANGE-RECORD.md`.
 
+**Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
+
 ## 1. Objective and hard constraints
 
 A Ninite-style corporate provisioning platform for PHD Nigeria: a **native Windows desktop application** ("PHD Installer") plus a **web management portal**. Technicians pick a department profile, review approved applications, authorise with a separate ADMIN account through UAC, and get verified installs, protected logs and structured reports.
@@ -20,7 +22,7 @@ Constraints that shaped every choice: **zero additional cost** (no purchase, no 
 | Installation engine | C# **session orchestrator** in the elevated helper process: per-application state machines, sequential install queue by default, structured events, timeouts, retry, independent verification. Phase 2B **logic and rules are ported** into it (the PowerShell engine stays as reference, conformance oracle and fallback), with the Phase 2B scenarios as conformance tests | 0 |
 | Elevation | Elevated **helper mode of the same `PHD-Installer.exe`** (decision: or a second executable) started through Windows UAC (`runas`); the helper **re-validates every request itself** against a signed catalogue; a **named pipe** with restrictive ACL carries **structured live events** to the dashboard (mandatory) | 0 |
 | Catalogue and manifests | **Static, versioned JSON** bundle (catalogue + profiles) signed **offline** (ECDSA P-256, detached signature, pinned public keys, expiry, sequence number) | 0 |
-| Portal | **Static**, existing HTML/CSS/JS on existing Netlify; **no backend**; audit viewer reads local report files in the browser only | 0 within the free allowance (see register) |
+| Portal | **Static**, existing HTML/CSS/JS on existing Netlify; **no backend**. Primary job: **access to the real `PHD-Installer.exe`** (download page with version, SHA-256, release notes). Also catalogue and profile view, optional request file, and an audit viewer that reads local report files in the browser only. **It generates no scripts** | 0 within the free allowance; serving the binary has a cost model (section 2B, register) |
 | Audit | Local protected logs and JSON; sanitised completion reports; technicians hand reports to IT through an existing channel; the portal can *view* them locally | 0 |
 | Signing | Unsigned builds for development; **self-signed or internal-CA certificate for isolated testing and for PHD-managed machines only**; **no claim of public trust** | 0 |
 
@@ -31,12 +33,25 @@ Two statements the rest depends on:
 
 ## 2A. Mandatory product experience (Amendment A1)
 
-1. **Deliverable.** `PHD-Installer.exe`. The technician downloads and launches it; a graphical window opens. It does **not** download, generate or run a CMD file as the experience. The Phase 2B `.cmd` generator is legacy: it may stay as a controlled fallback during migration and does not define 3.0.
-2. **One window.** Every selected application appears as a row in the single installation dashboard. The technician never needs to open command windows, run installers by hand, watch PowerShell sessions, download or run a script, or track results elsewhere.
-3. **Live and independent per application.** Each row has its own state, timings, verification result and outcome (eleven states, in the technical design). Progress percentages appear **only** when the installer exposes measurable progress; otherwise the row shows the current operation and elapsed time.
-4. **Responsive.** The installation runs in a separate process (the elevated helper); the UI thread never waits on an install, and a heartbeat shows whether the helper is alive.
-5. **Honest limits imposed by Windows (not hidden):** the **UAC credential dialog** is a Windows secure-desktop prompt outside the window and cannot be embedded; **Microsoft's own Office setup window** appears if the Phase 2B Office setting `showSetupWindow` is kept (decision D-ODT); some installers may ignore silent switches and show their own window (tested and recorded, not promised away).
-6. **Data path.** Engine (helper, ADMIN) → structured events → ACL-protected pipe → dashboard (TECH). Credentials never travel on it.
+1. **Deliverable.** `PHD-Installer.exe` is a genuine native Windows desktop application, and the only primary downloadable product. The technician downloads and launches it; its own graphical window opens. Nothing in the 3.0 flow downloads, generates or asks a technician to run a `.cmd`, `.bat` or `.ps1`. The Phase 2B `.cmd` generator is legacy: it is **not presented as PHD Installer 3.0**, is not offered from the 3.0 portal, and may survive only as a separately labelled, IT-controlled fallback during migration (decision 23).
+2. **Everything lives in the executable.** The dashboard, application catalogue, department profiles, installation orchestration, live per-application status, elapsed-time tracking, verification and final reporting are all inside the application, which works offline from an embedded signed bundle (section 2B).
+3. **One window.** Every selected application appears as a row in the single installation dashboard. The technician never needs to open command windows, run installers by hand, watch PowerShell sessions, download or run a script, or track results elsewhere.
+4. **Live and independent per application.** Each row has its own state, timings, verification result and outcome (eleven states, in the technical design). Progress percentages appear **only** when the installer exposes measurable progress; otherwise the row shows the current operation and elapsed time.
+5. **Responsive.** The installation runs in a separate process (the elevated helper); the UI thread never waits on an install, and a heartbeat shows whether the helper is alive.
+6. **Honest limits imposed by Windows (not hidden):** the **UAC credential dialog** is a Windows secure-desktop prompt outside the window and cannot be embedded; **Microsoft's own Office setup window** appears if the Phase 2B Office setting `showSetupWindow` is kept (decision D-ODT); some installers may ignore silent switches and show their own window (tested and recorded, not promised away).
+7. **Data path.** Engine (helper, ADMIN) → structured events → ACL-protected pipe → dashboard (TECH). Credentials never travel on it.
+
+## 2B. Distribution, bundle freshness and offline use (Amendment A2)
+
+**Getting the executable.** The portal's download page presents `PHD-Installer.exe` with its version, SHA-256, size, release date, signature status and release notes, from a **signed release manifest** (schemas 7C). Where the file itself is hosted is a decision (22): Netlify directly, a link to an IT-controlled location (an existing GitHub release or existing Microsoft 365 storage, if permitted), or both. The page is a convenience; the trust anchor is the hash in the signed release manifest checked against the file, not the page.
+
+**Bundle freshness without making the exe expire.** The signed catalogue bundle expires (proposed 30 days) but the executable must not become useless with it. So:
+1. The exe carries an **embedded signed bundle** (valid at build time) and works offline.
+2. At start-up it may fetch a **newer bundle (data only, a few KB)** from the portal's static files over HTTPS, or accept one **imported from a file**; it accepts a bundle only if the signature, key, schema, expiry and sequence checks pass.
+3. If no valid unexpired bundle exists, the app starts but blocks provisioning with plain instructions (get a fresh bundle). It never downloads or runs code.
+Fetching a bundle is a data request and does not conflict with "no download of engine code".
+
+**Hidden internal PowerShell.** The baseline design needs none (C# calls WinGet and the Office Deployment Tool directly and uses .NET for ACLs). If any PowerShell is ever used it must be a fixed-content, hidden component with no window, never technician-facing (technical design 4.3).
 
 ## 3. Components and boundaries
 
@@ -57,8 +72,8 @@ flowchart LR
     LOGS["C:\\ProgramData\\PHD Installer (protected)"]
   end
   subgraph WEB["Static web (Netlify)"]
-    PORTAL["Portal: catalogue, profiles, request builder, audit viewer"]
-    BUNDLE["catalogue bundle + signature (static files)"]
+    PORTAL["Portal: PHD-Installer.exe download, catalogue, profiles, audit viewer (no scripts)"]
+    BUNDLE["signed catalogue bundle + signed release manifest (static files)"]
   end
   OFFLINE["Offline signing workstation (IT)\nprivate key never online"]
   UI -- "UAC prompt (ADMIN credentials typed in Windows, never seen by app)" --> HELP
@@ -101,7 +116,7 @@ ASCII equivalent for the key flow:
 | `PHD.Installer.Engine` | Inside the helper | Catalogue values | Run anything not derived from a verified catalogue entry |
 | `PHD.Installer.Catalogue` | Both | The pinned public key(s) | Fetch code, follow redirects to unknown hosts, accept an expired or lower-sequence bundle |
 | `PHD.Installer.Reporting` | Both | | Include computer or user names in the user-readable report |
-| Portal | Browser | | Hold any private key, any secret or any audit data it receives from a server |
+| Portal | Browser | | Hold any private key, any secret or any audit data it receives from a server; generate, host or recommend a `.cmd`, `.bat` or `.ps1` as the product |
 
 ## 4. Security boundaries
 
@@ -114,6 +129,7 @@ ASCII equivalent for the key flow:
 
 | Feature | Static (zero cost) | Needs a backend |
 |---|---|---|
+| **Access to `PHD-Installer.exe`**: download page, version, SHA-256, release notes | Yes (static page plus a hosted or linked file; see 2B) | |
 | Browse catalogue, profiles, publishers, versions, hashes, verification methods | Yes (reads the signed bundle) | |
 | Department profiles | Yes (part of the bundle) | |
 | Application approvals and change history | Yes: approvals are reviewed commits plus a signed release; history is Git history and release records | A workflow UI with approver login would need a backend; not recommended |

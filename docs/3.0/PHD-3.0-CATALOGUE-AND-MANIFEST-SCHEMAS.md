@@ -1,6 +1,9 @@
 # PHD Installer 3.0: Catalogue and Manifest Schemas
 
-**Status: DESIGN ONLY, PROPOSED.** Examples use only the six approved applications and values already present in registry 1.1. **No package ID, installer URL, hash or version has been invented.** Fields that need evidence are `null` with an explicit status. Nothing here changes the Phase 2B registry.
+**Status: DESIGN ONLY, PROPOSED.**
+
+**Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
+ Examples use only the six approved applications and values already present in registry 1.1. **No package ID, installer URL, hash or version has been invented.** Fields that need evidence are `null` with an explicit status. Nothing here changes the Phase 2B registry.
 
 ## 1. Common rules
 
@@ -222,6 +225,31 @@ Every event is one JSON object with a strictly validated shape. The dashboard re
 
 The Phase 2B per-application fields (start, finish, duration, status, reason, attempts, history, exit code, versions, restart flag, `Timeout`) are kept, with `verification` reported separately: `{ method, strength, found }`, where `strength` is `both`, `executable` or `registration` as in Phase 2B. The result also records the UI state reached (`uiState`). The session record carries start, finish and total duration. The final report contains **one entry per selected application**, including skipped, cancelled and not-started ones (acceptance test AT-M9).
 
+## 7C. Release manifest (signed), schema 1
+
+Describes the downloadable product so the portal page and the application can both check the file. It is signed like the catalogue bundle (exact bytes, detached ECDSA signature; the same key or a separate release key is a custody decision).
+
+```json
+{
+  "schemaVersion": 1,
+  "product": "PHD-Installer",
+  "version": "3.0.0-design",
+  "file": "PHD-Installer.exe",
+  "sizeBytes": null,
+  "sha256": null,
+  "releasedAt": "2026-11-22T00:00:00Z",
+  "minBundleSequence": 1,
+  "channel": "unsigned-development",
+  "signing": { "authenticode": "none-development", "thumbprint": null },
+  "locations": [],
+  "notes": "Illustrative format only. Size and hash are unknown until a build exists."
+}
+```
+
+Rules: `sha256` is 64 hex and `sizeBytes` a positive integer in a real release (both `null` here because no build exists); `channel` is `unsigned-development` or `internal-signed`; `locations` lists only approved hosts and never contains a script. The portal shows these values; a technician (or IT) compares the downloaded file's SHA-256 with them. The application never downloads code and does not read this manifest to update itself (no self-update).
+
+**Bundle sources (data only).** The application reads the catalogue bundle from, in order: an imported file, a newer bundle fetched over HTTPS from the portal's static bundle files, the embedded bundle. It uses the newest that passes every check (signature, key, schema, unexpired, sequence not lower than the highest seen). Failing all, provisioning is blocked with instructions.
+
 ## 8. Validation matrix (what a test must prove)
 
 | Document | Must be rejected |
@@ -231,4 +259,5 @@ The Phase 2B per-application fields (start, finish, duration, status, reason, at
 | Bundle | bad or missing signature; wrong `keyId`; expired; lower `sequence`; higher major `schemaVersion`; unknown field |
 | Request | any field beyond the schema; more than 16 apps; non-approved or ineligible app; mismatched bundle hash or sequence; oversize |
 | Event | unknown field or type; `seq` not increasing; `measure` with only one number; state outside the eleven; any free-text `operation`; oversize; rate above cap |
+| Release manifest | bad signature; `file` not `PHD-Installer.exe`; `sha256` malformed in a real release; `locations` containing a non-approved host or a script file extension (`.cmd`, `.bat`, `.ps1`) |
 | Result | n/a (produced by the engine; validated for schema conformance in tests); must contain one entry per selected application |

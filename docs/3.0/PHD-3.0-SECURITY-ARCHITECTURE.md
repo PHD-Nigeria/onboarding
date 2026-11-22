@@ -2,6 +2,8 @@
 
 **Status: DESIGN ONLY, PROPOSED.** Nothing here is implemented. No security shortcut is taken to satisfy the zero-cost rule; where zero cost cannot deliver a control, that is stated in section 9.
 
+**Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the only primary downloadable product; the portal gives access to that real executable, never a generated script; PowerShell is internal-only; the helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and not presented as 3.0. Zero cost unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
+
 ## 1. Assets and principals
 
 | Asset | Why it matters |
@@ -49,6 +51,7 @@
 | T14 | **Compromised portal or GitHub** | Alter static files, request builder or page | Cannot produce a valid signature; bundle, not portal, is authority; branch protection and reviews; private repository | Portal can show misleading information; users must trust the app's own verification screen |
 | T15 | **Dashboard misinformation** | A process running as TECH connects to the pipe first or injects events so the dashboard shows false success | Pipe DACL and client identity check; one client; the UI validates every event against the schema; the **admin log and sanitised summary written by the helper are the record of truth** and the final screen cross-checks against them, flagging any discrepancy | A malicious TECH process can still mislead the on-screen display until the cross-check |
 | T16 | **Event flooding or oversized messages** | Exhaust the UI or helper | Size and rate caps both ways; bounded queues; helper ignores anything beyond the two permitted UI messages | Denial of the display only; installs are unaffected |
+| T17 | **Portal serves a malicious executable** | Attacker with Netlify or hosting access replaces `PHD-Installer.exe` or the page | Hash and size come from the **signed release manifest**; technicians or IT compare the downloaded file's SHA-256 with the manifest (built-in `certutil -hashfile` is enough); the executable on first run in a managed environment is subject to publisher or hash rules; hosting location may be an IT-controlled store rather than the portal; Netlify 2FA, deploys from the protected branch | A technician who skips the hash check on an unsigned (not publicly trusted) executable can be fooled. Zero cost cannot provide public trust |
 
 ## 4. Signed catalogue and manifest design (summary; formats in the schemas document)
 

@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Architecture Decisions
 
+**Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`. ADR-3-15 and ADR-3-18 are revised again; ADR-3-24 to ADR-3-27 are new; decisions 5 and 16 are replaced and 22 to 25 added.
+
 **Amendment A1 (2026-11-22):** ADR-3-04, ADR-3-06 and ADR-3-15 are **revised**; ADR-3-17 to ADR-3-23 are **new**; decisions 2 and 3 in section 3 are replaced and 16 to 21 added.
 
 **Status: DESIGN ONLY. Every ADR below is PROPOSED, not accepted.** Accepting means the owner approves it in writing. Carried-forward owner decisions (D1 to D8, M1a to M3a, decisions 1 to 5, restrictions) remain in force and are listed in `docs/DECISIONS.md`.
@@ -22,15 +24,19 @@
 | ADR-3-12 | **No self-update** in the app | Unauthorised-update threat; distribution is IT's job | Auto-update | Proposed |
 | ADR-3-13 | `vendor-installer` method **defined but disabled** | Needed as a fallback for WinGet gaps, but D3 controls and per-app evidence are missing; no URL or hash exists for any current app | Enabling generic URL installs (violates D3) | Proposed |
 | ADR-3-14 | **Additive repository structure**, nothing moved yet; `site/` stays the Netlify publish folder | Moving it changes deployment configuration | Reorganise now | Proposed |
-| ADR-3-15 | **Revised A1:** the Phase 2B generator is a **legacy, controlled fallback only**; it never defines the 3.0 experience and is not offered as the primary route | Owner requirement; still useful as fallback and validation vehicle during migration | Remove it at once | Proposed |
+| ADR-3-15 | **Revised A2:** the Phase 2B generator is **legacy**, **not presented as PHD Installer 3.0** and **not offered from the 3.0 portal**; it may survive only as a separately labelled, IT-controlled fallback or be removed (decision 23) | Owner requirement; still useful as fallback and validation vehicle during migration | Remove it at once | Proposed |
 | ADR-3-16 | Carry forward: AnyDesk restricted to IT Support; IT administrator sole approver; install missing apps only; Office never uninstalled or replaced; the six applications unchanged | Owner rules | n/a | Carried forward |
 | ADR-3-17 | **Product experience: native `PHD-Installer.exe`, one window, live per-application dashboard** is a mandatory acceptance requirement (AT-M) | Owner's critical requirement | CMD or PowerShell as the primary experience | Proposed (owner requirement) |
-| ADR-3-18 | **One executable, two modes** (`PHD-Installer.exe` UI mode and `--elevated-helper` mode); a second executable is the alternative | Matches "distributed as PHD-Installer.exe"; one hash to publish | Two executables | Proposed (needs decision) |
+| ADR-3-18 | **Revised A2:** helper is either a **mode of `PHD-Installer.exe`** (recommended) or a **separate signed helper embedded in it** operating behind the one window; shipping a second download is rejected. The embedded-helper form does not remove the initial substitution risk | Matches "distributed as PHD-Installer.exe"; one hash to publish | Two executables | Proposed (needs decision) |
 | ADR-3-19 | **Sequential install queue by default**; only read-only preparation may overlap, and only after Windows evidence | Windows Installer one-transaction limit, ordering, machine-wide state | Parallel installs | Proposed (D-SEQ) |
 | ADR-3-20 | **No invented progress**: percentages and byte counts only when both values come from the source; otherwise operation and elapsed time | Owner requirement; honesty | Estimated progress bars | Proposed |
 | ADR-3-21 | **Cancel never kills an installer**: stop new work, finish or time out the running install, verify, report | Phase 2B never-kill rule | Terminate on cancel | Proposed |
 | ADR-3-22 | **Eleven UI states** map from the Phase 2B statuses and reasons; retryable results become *Retry pending* until the technician retries or finishes | Required states list | New status model | Proposed |
 | ADR-3-23 | **Dashboard is not the record of truth**: helper's admin log and sanitised summary are; the final screen cross-checks | Event stream can be spoofed by a TECH process | Trust events | Proposed |
+| ADR-3-24 | **The portal's primary function is access to the real `PHD-Installer.exe`** (download page driven by a signed release manifest); it generates and offers no scripts | Owner override | Portal as script generator | Proposed (owner requirement) |
+| ADR-3-25 | **Where the executable is hosted is a decision**: Netlify directly (cost model in the register), a link to an IT-controlled location, or both | Zero cost; Netlify free plan is credit limited | Hosting on a paid service | Proposed (decision 22) |
+| ADR-3-26 | **PowerShell is internal only**: none in the baseline; if ever used, fixed, embedded, hidden, never technician-facing | Owner override | PowerShell as the application | Proposed |
+| ADR-3-27 | **Executable works offline from an embedded signed bundle; newer bundles are data-only fetches or imports; expiry of a bundle never disables the executable** | Keeps the 30-day bundle expiry control without forcing a new exe monthly | Embedding a bundle only; self-updating exe (rejected, no self-update) | Proposed |
 
 ## 2. Assumptions the design rests on
 
@@ -47,7 +53,7 @@
 2. **Engine strategy (revised A1):** port the orchestration first with the PowerShell engine frozen as reference and fallback (recommended), or another route? Embed-then-port is withdrawn.
 3. **Live event channel (revised A1):** the ACL-protected named pipe is required for the dashboard; confirm, and confirm the sanitised session snapshot for re-attach.
 4. **Visual Studio:** confirm PHD may not rely on Visual Studio Community; confirm VS Code and base C# extension are acceptable (IT or legal to check terms).
-5. **Fallback:** keep the Phase 2B `.cmd` generator as a supported fallback until the pilot passes?
+5. **Legacy generator (revised A2):** it is legacy and not presented as 3.0; see decision 23 for what happens to it.
 6. **Product and folder names:** keep `PHD Onboarding` paths and mutex names or move to `PHD Installer`?
 
 **Blocking Phase 2 or later:**
@@ -64,12 +70,19 @@
 
 **Added by Amendment A1:**
 
-16. **One executable or two** (`PHD-Installer.exe` with a helper mode, recommended, versus a separate helper executable)?
+16. **Helper form (revised A2):** helper as a mode of `PHD-Installer.exe` (recommended), or a separate signed helper embedded in it (acceptable, see elevation design 2A)?
 17. **Office setup window (D-ODT):** keep Microsoft's setup window visible (current Phase 2B setting, honest about the one exception to "one window") or hide it and show elapsed time only (changes Phase 2B Office behaviour, so needs your decision)?
 18. **Sequential installs by default (D-SEQ):** confirm; allow overlap of read-only preparation after Windows evidence?
 19. **Application icons:** will IT supply permitted icon files, or keep the neutral monogram tiles until brand assets (D8) arrive?
 20. **Single-file packaging:** if self-extraction at start-up proves unsafe for the elevated process, accept a protected side-file layout launched through `PHD-Installer.exe`?
 21. **UI stall threshold** for AT-M6 (proposed 250 ms) and the heartbeat interval (proposed 5 seconds).
+
+**Added by Amendment A2:**
+
+22. **Hosting the executable:** Netlify directly (check the credit cost in the register once the real size is known), a link to an IT-controlled location (existing GitHub release or existing Microsoft 365 storage, if permitted), or both?
+23. **Legacy generator:** remove it from the portal, isolate it under a clearly labelled legacy path outside the 3.0 pages, or keep it only in the repository? (Any change to what Netlify serves needs separate deployment approval.)
+24. **Bundle fetch:** may the application make a data-only HTTPS request to the portal for a newer bundle, or is import from a file the only route?
+25. **Release manifest signing key:** same offline key as the catalogue or a separate release key (custody burden versus separation)?
 
 ## 4. Unresolved technical issues (not decisions, but open)
 

@@ -4,6 +4,8 @@
 
 **Amendment A1 (2026-11-22):** the desktop dashboard must keep showing live per-application status for the whole session, so the **structured live event channel is now mandatory** (the earlier "file or none first, pipe later" path is withdrawn). The helper is a mode of `PHD-Installer.exe`. Cancellation, safe shutdown, heartbeat and re-attach are specified (sections 4, 5 and 5A).
 
+**Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
+
 ## 1. The model
 
 A technician signs in as **TECH** (standard user). A separate **ADMIN** account supplies credentials through the Windows UAC dialog. The installs are **machine-wide**. Three identities must always be kept apart in code, logs and reports:
@@ -26,6 +28,18 @@ A technician signs in as **TECH** (standard user). A separate **ADMIN** account 
 | Secure temporary storage | **Required**: protected run folder, not TECH's temp |
 | Process and execution identity verification | **Required, best effort** (section 6) |
 | Signed helper | Desired. Zero cost allows only a self-signed or internal certificate; see the security document for the limits |
+
+## 2A. One executable with a helper mode, or a separate signed helper? (Amendment A2)
+
+Your override allows a separate signed helper executable operating behind the main window, provided technicians interact with one window and download one product, `PHD-Installer.exe`.
+
+| Form | How it works | Security effect | Verdict |
+|---|---|---|---|
+| **One executable, two modes** | UI mode and `--elevated-helper` mode in `PHD-Installer.exe`; UAC starts the same file in helper mode (no UI loaded) | One file, one hash, one signature to publish | **Recommended** (simplest) |
+| **Separate signed helper embedded in the exe** | `PHD-Installer.exe` carries the helper; at elevation, a first elevated stage (still `PHD-Installer.exe`) copies the helper to an admin-only folder, verifies its SHA-256 and signature, and launches it from there | The long-running privileged work runs from a protected path, **but the first elevated stage is still started from the file the technician launched**, so the initial substitution risk (security design section 5) is **not removed** | Acceptable if you want a distinct, separately signed privileged component; adds a stage and a file copy |
+| **Helper shipped as a second download** | Technician obtains two files | Contradicts "primary downloadable product is `PHD-Installer.exe`" | **Rejected** |
+
+Either acceptable form keeps the technician in **one window**: the helper never shows UI; its only visible element is the Windows UAC dialog. "Signed" at zero cost means signed with a self-signed or internal certificate, not publicly trusted (security design 6).
 
 ## 3. Flow
 

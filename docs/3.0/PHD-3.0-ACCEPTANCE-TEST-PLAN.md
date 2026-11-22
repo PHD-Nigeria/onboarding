@@ -2,6 +2,8 @@
 
 **Status: DESIGN ONLY, PROPOSED.** No test in this plan exists yet except where marked **(exists)**.
 
+**Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`. The **real-executable series AT-D (section 4B) is mandatory** alongside AT-M.
+
 **Amendment A1 (2026-11-22):** the **single-window installation experience (series AT-M, section 4A) is a mandatory acceptance requirement.** PHD Installer 3.0 cannot be accepted unless AT-M1 to AT-M10 pass on Windows with evidence. Rule that carries over from Phase 2B: **Linux or mocked results are never presented as Windows evidence.** A "Windows" test passes only with recorded evidence from a real machine.
 
 Test kinds: **U** unit (fake probes), **I** integration (real components, no Windows), **S** security (hostile input), **W** Windows (real device, manual or scripted, evidence kept). Folders follow the proposed `tests/{unit,integration,security,windows}`. Tooling: xUnit, Pester (Windows PowerShell 5.1 ships an older Pester; the free current one can be installed), built-in Windows tools, the existing diagnostic scripts, the existing Node tests for the portal. All free.
@@ -57,6 +59,20 @@ For each row the **same scenario** runs against the Phase 2B mock suite and the 
 | AT-E11 | On a real machine: all six apps in the controlled environment, durations recorded against 15/20/30/90 minute limits | W |
 | AT-E12 | On a real machine: second run reports *Already installed and verified* for every app and runs no installer | W |
 | AT-E13 | On a real machine: existing Microsoft 365 is left untouched and reported | W |
+
+## 4B. Mandatory: genuine native executable and portal distribution (AT-D)
+
+| ID | Test | Kind |
+|---|---|---|
+| **AT-D1** | The primary product is `PHD-Installer.exe`, verified as a native Windows PE executable (not a script, not a renamed wrapper that opens a console); double-click opens its own window | W |
+| **AT-D2** | The technician-facing flow from portal to finished report involves **no `.cmd`, `.bat` or `.ps1`** being downloaded, generated or run; checked by network capture, file-system watch and the portal's static files | W + S |
+| **AT-D3** | The portal's primary action is a download of the real `PHD-Installer.exe`; the file received matches the SHA-256 in the signed release manifest | W + U |
+| **AT-D4** | The 3.0 portal contains no script generator and no link presenting the Phase 2B generator as 3.0; if a legacy path exists it is separate and labelled legacy (static scan of the publish folder and link check) | S |
+| **AT-D5** | The executable contains the catalogue, profiles, orchestration, live status, elapsed-time tracking, verification and final reporting; with the network disabled it starts and, with a valid embedded bundle, completes a provisioning session | W |
+| **AT-D6** | Bundle freshness: fetch of a newer valid bundle works; tampered, expired and lower-sequence bundles are refused; with no valid bundle the app starts but blocks provisioning with clear instructions; the exe itself does not stop working when the embedded bundle expires | U + W |
+| **AT-D7** | Any internal PowerShell (none in the baseline) runs hidden from fixed embedded text, shows no window and accepts no user input (static scan plus screen recording) | S + W |
+| **AT-D8** | The elevated helper, whichever form is chosen, is not technician-facing: its only visible element is the UAC dialog; the technician interacts with one PHD Installer window throughout | W |
+| **AT-D9** | Serving the executable stays within the zero-cost allowance: measured exe size and the credit estimate in the register are recorded before any deploy decision | Review |
 
 ## 4A. Mandatory: single-window installation experience (AT-M)
 
@@ -143,4 +159,4 @@ Ten gates (M1 to M10) are the owner's acceptance criteria verbatim in substance;
 
 ## 10. Exit rule
 
-A phase exits only when its tests have run and their evidence is filed. A control with no Windows evidence is described as "designed, not proven". **Acceptance of PHD Installer 3.0 additionally requires AT-M1 to AT-M10 on Windows.**
+A phase exits only when its tests have run and their evidence is filed. A control with no Windows evidence is described as "designed, not proven". **Acceptance of PHD Installer 3.0 additionally requires AT-M1 to AT-M10 and AT-D1 to AT-D5 and AT-D8 on Windows.**

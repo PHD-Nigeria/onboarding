@@ -1,6 +1,9 @@
 # PHD Installer 3.0: Phase 2B Migration Matrix
 
-**Status: DESIGN ONLY, PROPOSED.** Nothing in Phase 2B is changed, moved or removed. Treatments: **Reuse** (kept as is, possibly as reference or as a conformance source), **Adapt** (same behaviour, new implementation or data shape), **Replace** (superseded by a different mechanism), **Retire** (no longer needed in 3.0, only after approval).
+**Status: DESIGN ONLY, PROPOSED.**
+
+**Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
+ Nothing in Phase 2B is changed, moved or removed. Treatments: **Reuse** (kept as is, possibly as reference or as a conformance source), **Adapt** (same behaviour, new implementation or data shape), **Replace** (superseded by a different mechanism), **Retire** (no longer needed in 3.0, only after approval).
 
 **Evidence caveat.** Every Phase 2B behaviour below is tested against fakes on Linux only. RD-01 to RD-07 are not run. A "Reuse" or "Adapt" decision carries the Phase 2B assumptions with it; if Windows evidence changes a behaviour, the matrix row changes with it. **Phase 0 (Windows validation) therefore precedes porting.**
 
@@ -35,7 +38,7 @@ The earlier plan was "embed the Phase 2B PowerShell engine under the C# shell fi
 | 15 | Exit codes 0/1/2/3 | `Get-ExitCode`, run | **Reuse** | Same meaning for the helper process; the UI maps them to screens | |
 | 16 | Elevation context: token claim for labels only, modes `direct-admin`, `same-account-elevation`, `different-account-elevation`, `unknown-context`, no elevation loop | `ConvertTo-PhdToken`, `Get-RunContext` | **Replace** (mechanism) / **Reuse** (modes and rules) | The base64 token argument is replaced by pipe-client identity and the helper's own token; the four modes and the no-loop rule remain | Quoting problems (RD-07) disappear with a native launcher, but UAC behaviour still needs testing |
 | 17 | Elevation launch via cmd and PowerShell `Start-Process -Verb RunAs` | header and engine | **Replace** | Native `runas` launch of the helper mode of `PHD-Installer.exe` | Windows test required |
-| 18 | One-file `.cmd` generator (`generator.js`, `template.js`, goldens) | `site/js/` | **Retire later / keep as fallback** | **Legacy; never the 3.0 experience.** Kept untouched as a controlled fallback until the desktop pilot passes; decision whether it stays supported | Do not retire without approval |
+| 18 | One-file `.cmd` generator (`generator.js`, `template.js`, goldens) | `site/js/` | **Retire later / keep as fallback** | **Legacy; not presented as PHD Installer 3.0.** Not offered from the 3.0 portal. Untouched; survives only as a separately labelled, IT-controlled fallback during migration, or is removed (decision 23) | Do not retire without approval |
 | 19 | Registry (`registry.js`, six apps, OFFICE, LOG_POLICY, META) | `site/js/registry.js` | **Adapt** | Becomes the first signed catalogue bundle; identifiers and values identical; the JS file stays as the reference until retired | Must produce identical decisions; contract test compares |
 | 20 | Detection of per-user installs not counting | verify rules | **Reuse** | Same rule | |
 | 21 | Build-channel labelling (`unsigned-development`) | `Meta` | **Reuse** | Same labelling in UI banner, logs and reports | |
@@ -49,6 +52,8 @@ The earlier plan was "embed the Phase 2B PowerShell engine under the C# shell fi
 | 29 | *(new)* Heartbeat, session snapshot, UI re-attach | none | **New** | Sanitised snapshot in the summary folder; heartbeat events | Windows test |
 | 30 | *(new)* Independent verification reported as its own result per app | partly in report (`strength`) | **Adapt** | `verification` event and result field separate from installer exit | Mocked |
 | 31 | *(new)* Measurable progress only when real | none | **New** | Parsing WinGet output only after it is tested; ODT shows elapsed only | Untested |
+| 32 | *(new)* Portal serves the real `PHD-Installer.exe` (download page, SHA-256, release manifest) instead of generating a script | `site/` (generator UI is the only function today) | **New / Replace** | New download page and release manifest; the generator UI is removed from the 3.0 portal path or isolated under a clearly labelled legacy path (decision 23) | Deployment changes need separate approval |
+| 33 | *(new)* Hidden internal PowerShell only if ever needed | n/a | **New rule** | Baseline needs none; fixed hidden components only (technical design 4.3) | |
 
 ## 3. What cannot be reused as is
 
