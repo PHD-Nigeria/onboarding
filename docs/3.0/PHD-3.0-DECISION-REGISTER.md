@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Decision Register
 
+> **Design Review Remediation (2026-11-23):** Section 6 added (revised architecture decision register). Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Superseded in part by `PHD-3.0-OPEN-DECISIONS.md` (final readiness review), which holds the full blocker register with evidence and owners.**
 
 **Status: DESIGN ONLY.** Updated 2026-11-22 after the Amendment A2 decision resolution. Nothing is implemented, pushed, merged, deployed or purchased. Detail lives in `PHD-3.0-RELEASE-ARCHITECTURE.md` and `PHD-3.0-ARCHITECTURE-DECISIONS.md`.
@@ -66,3 +68,28 @@
 ## 5. What this round did not change
 
 Phase 2B engine, CMD generator, registry and site files; Netlify configuration; any hosting or certificate purchase (none authorised); the six approved apps; the TECH/ADMIN model. No signing, implementation, Phase 2C, push, merge or deployment was done.
+
+## 6. Revised architecture decision register: design review remediation (2026-11-23)
+
+Ten new architecture decisions **proposed** (none approved). Detail in `PHD-3.0-ARCHITECTURE-DECISIONS.md`. "Owner item" is the row in `PHD-3.0-OWNER-APPROVAL-REGISTER.md`.
+
+| ADR | Decision | Finding | Owner item | State |
+|---|---|---|---|---|
+| ADR-3-36 | Five-mechanism signing taxonomy; internal-CA wording withdrawn | 1 | OA-69, OA-71 | Awaiting owner approval |
+| ADR-3-37 | Separate key classes; test keys never production | 4 | OA-70 | Awaiting owner approval |
+| ADR-3-38 | Key lifecycle, ceremony, two custodians, offline storage | 4 | OA-70, OA-72 | Awaiting owner approval |
+| ADR-3-39 | Offline verification against pre-established anchors | 2 | OA-73, OA-74 | Awaiting owner approval |
+| ADR-3-40 | Role separation | 2 | OA-72, OA-73 | Awaiting owner approval |
+| ADR-3-41 | Protected-folder workflow; extra IT step acknowledged | 3 | OA-75, OA-76, OA-78 | Awaiting owner approval |
+| ADR-3-42 | Write-ahead journal; no silent repeat | 5 | OA-77 | Awaiting owner approval |
+| ADR-3-43 | Interruption behaviour; single-session lock; no reattachment | 5 | OA-77 | Awaiting owner approval |
+| ADR-3-44 | Exit code is not success; nine facts | 6 | OA-79 | Awaiting owner approval |
+| ADR-3-45 | No invented detection; HP by registration only; schema 3 | 6 | OA-79, OA-80 | Awaiting owner approval |
+
+Decisions 22 to 27, OD-28 to OD-32 and every earlier decision keep the state shown above; **none was marked approved by this round**. Decision 26 now carries the workflow detail in ADR-3-41 and decision 25 the lifecycle detail in ADR-3-37 and ADR-3-38 (clarifications, not approvals).
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | Section 6 added (revised architecture decision register). |

@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Architecture Decisions
 
+> **Design Review Remediation (2026-11-23):** ADR-3-10 reworded; ADR-3-36 to ADR-3-45 added (proposed). Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`. ADR-3-15 and ADR-3-18 are revised again; ADR-3-24 to ADR-3-27 are new; decisions 5 and 16 are replaced and 22 to 25 added.
 
 **Amendment A2, decision resolution (2026-11-22):** decisions 22 to 25 are recorded as provisional direction (Microsoft 365 for the executable, Netlify for the portal only; legacy generator kept in the repository only; signed data-only catalogue updates by HTTPS and import; separate catalogue and release signing identities). See `PHD-3.0-RELEASE-ARCHITECTURE.md` and `PHD-3.0-DECISION-REGISTER.md`.
@@ -23,7 +25,7 @@
 | ADR-3-07 | **Static portal, no backend** | Nothing in the first release needs one; avoids storing personal data and running a service | Next.js with a database; serverless audit collection | Proposed |
 | ADR-3-08 | **Signed catalogue bundle**: ECDSA P-256 detached signature over exact bytes, pinned keys (two), `keyId`, `sequence`, `expiresAt` | Zero cost, built-in crypto, no canonicalisation | Unsigned JSON on Netlify; JWS with extra libraries | Proposed |
 | ADR-3-09 | The **request is not an authorisation**; authority is the signed catalogue | A static portal cannot sign per request; replay is harmless because installs are idempotent and approved-only | Per-request signatures (needs backend or online key) | Proposed |
-| ADR-3-10 | **No public-trust claim**; self-signed or internal certificate for tests and managed machines; limits documented | No free public trust exists for a private tool (SignPath Foundation is open-source only, verified) | Buying a certificate (not authorised), claiming trust | Proposed |
+| ADR-3-10 | **No public-trust claim**; self-signed code-signing certificate (S1) for tests and, if approved, production; limits documented; no internal CA assumed (ADR-3-36) | No free public trust exists for a private tool (SignPath Foundation is open-source only, verified) | Buying a certificate (not authorised), claiming trust | Proposed |
 | ADR-3-11 | **Local audit** (protected logs, sanitised report) with a **client-side viewer** | No data leaves the device unless a person moves a file | Central collection backend | Proposed |
 | ADR-3-12 | **No self-update** in the app | Unauthorised-update threat; distribution is IT's job | Auto-update | Proposed |
 | ADR-3-13 | `vendor-installer` method **defined but disabled** | Needed as a fallback for WinGet gaps, but D3 controls and per-app evidence are missing; no URL or hash exists for any current app | Enabling generic URL installs (violates D3) | Proposed |
@@ -49,6 +51,17 @@
 | ADR-3-33 | **Decision 27 (recommended resolution): policy.** No Windows security setting is weakened; no public-trust claim for unsigned or self-signed builds; fleet trust changes only by separate security approval; mechanism chosen after the Windows validation evidence | Smart App Control behaviour for non-public certificates is unverified | Disabling SAC, SmartScreen or Defender; adding exclusions; adding a root CA to the fleet | Recommended, awaiting owner |
 | ADR-3-34 | **Hash trust rule (R-HASH):** a hash on the download page is informational; authority is a signed release manifest independently verified (IT Verification Record) | Page and library can be altered together | Trusting the page hash | Proposed |
 | ADR-3-35 | **Catalogue rollback has no override:** a lower sequence is refused by retrieval and by import, for every role | Owner requirement | An admin override switch | Proposed |
+| ADR-3-36 | **Five-mechanism signing taxonomy; "PHD internal CA" withdrawn.** Self-signed code-signing certificate (S1), enterprise-issued code-signing certificate (S2, not evidenced), publicly trusted Authenticode certificate (S3, outside zero cost), catalogue signing key (S4), release-manifest signing key (S5); never interchangeable; no claim of public trust for S1 | No document evidences an internal CA; unqualified words hid three different trust models | Keeping "self-signed or internal"; assuming an enterprise CA; assuming a paid certificate | Proposed |
+| ADR-3-37 | **Key classes K-DEV, K-CAT, K-REL, C-AUTH are separate**; test keys use `phd-dev-`/`phd-test-` identifiers, are never embedded in a production build and cannot sign a `production` channel manifest | Stops test keys becoming production trust anchors | One key for all purposes; shared trust list | Proposed |
+| ADR-3-38 | **Key lifecycle:** generation only at a witnessed offline ceremony (not yet performed), two custodians, encrypted offline storage, second-location backup, rotation, revocation list, destruction record; no key in Git, Netlify, Microsoft 365, e-mail or chat | Zero cost without an HSM; honest limit: collusion not prevented | Cloud key service (cost, trust); keys on a build machine | Proposed |
+| ADR-3-39 | **Offline release verification** by an Independent Release Verifier against **pre-established anchors** (Key Ceremony Record fingerprint, C-AUTH thumbprint, revocation list) and an IT Verification Record received through a separate channel; a key or hash shipped with the exe is never an anchor | Completes R-HASH with an exact procedure | Trusting the portal hash; trusting a bundled key | Proposed |
+| ADR-3-40 | **Role separation:** preparer, signer, verifier, IT placer and technician are distinct trust roles; no person prepares, signs and verifies the same release | Small-team collusion risk is reduced, not removed | One release engineer | Proposed |
+| ADR-3-41 | **Protected-folder workflow** (decision 26 detail): IT placement after a PASS record, versioned swap, previous release kept for owner-approved rollback, Downloads copy cannot provision, no bypass, no self-update; **the extra IT step is acknowledged** | Prevents a standard user replacing privileged code | Running from Downloads; letting the technician place the file | Proposed |
+| ADR-3-42 | **Write-ahead session journal and no silent repeat:** intent is recorded before an installer launches; after any interruption nothing re-runs automatically; retry is an explicit per-application technician action after a fresh state check | Makes crashes visible and stops duplicate installs | Auto-resume; no journal | Proposed |
+| ADR-3-43 | **Interruption behaviour:** UI close, UI crash or pipe loss means finish the current app then stop; helper crash means no automatic restart; timeout pauses the queue; a global single-session lock; **no reattachment of a new UI to a running helper**; installers are never killed | Smallest honest behaviour; reattachment is not designed or validated | Reattach protocol (later, if ever); kill on timeout | Proposed |
+| ADR-3-44 | **Exit code is not success:** nine reported facts F1 to F9 per application; "Installed" only when independent verification passed; disagreement is shown, never hidden | Generalises the Phase 2B rule | Treating exit 0 as success | Proposed |
+| ADR-3-45 | **No invented detection:** only Phase 2B registry and Click-to-Run evidence is used; everything else is marked requires technical validation; HP Support Assistant is verified by registration only until a path is evidenced; schema 3 extended (schemas 7D) | Owner rule: no invented identifiers, paths or methods | Guessing paths; service checks | Proposed |
+
 
 ## 2. Assumptions the design rests on
 
@@ -113,7 +126,7 @@
 | Office product ID, C2R fields, ODT package ID | Microsoft 365 install | Device evidence |
 | Helper substitution when run from user-writable folders | Elevation integrity | Distribution procedure; AT-S8 |
 | Self-contained app size and startup time | Distribution | Phase 2 measurement |
-| Smart App Control and SmartScreen behaviour for a non-public certificate (Microsoft's page does not say how SAC treats self-signed or internal certificates, nor whether SAC can be re-enabled once off) | Pilot feasibility | AT-0.2, AT-S9, AT-D10 |
+| Smart App Control and SmartScreen behaviour for a non-public certificate (Microsoft's page does not say how SAC treats self-signed certificates, nor whether SAC can be re-enabled once off) | Pilot feasibility | AT-0.2, AT-S9, AT-D10 |
 | Microsoft 365 tenant behaviour for the release library (gates V-M1 to V-M8) | Decision 22 | PHD IT verification |
 | UAC publisher display for a self-signed certificate; Mark-of-the-Web warning for a Microsoft 365 download | Technician experience and trust | AT-D10, AT-D11 |
 | Single-file self-contained WPF publish may extract native files at start-up | Elevated process must not load user-writable files | AT-M17, Phase 2 |
@@ -125,3 +138,9 @@
 ## 5. Review triggers
 
 Revisit these ADRs when RD evidence arrives, when a Smart App Control result is known, when licence questions are answered, and before each phase gate.
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | ADR-3-10 reworded; ADR-3-36 to ADR-3-45 added (proposed). |

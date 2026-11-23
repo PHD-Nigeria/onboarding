@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Catalogue and Manifest Schemas
 
+> **Design Review Remediation (2026-11-23):** Release manifest 7C: channels, `notBefore`, `expiresAt`, `buildFlavour`, `signing.certificateType`; validation rows. Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Status: DESIGN ONLY, PROPOSED.**
 
 **Amendment A2, decision resolution (2026-11-22):** decisions 22 to 25 are recorded as provisional direction; this document gains `purpose`, `minAppVersion` and release-manifest rollback fields (section 7B2). See `PHD-3.0-RELEASE-ARCHITECTURE.md` and `PHD-3.0-DECISION-REGISTER.md`.
@@ -199,6 +201,12 @@ Carries over all Phase 2B report fields (install ID, versions, timings, rounds, 
 
 The **sanitised completion report** keeps the Phase 2B allow-list (install ID, versions, build channel, overall, restart flag, per-app name, status, reason, attempts) plus `bundle.version` and `profileId`. It never contains computer or user names, SIDs, paths or command output.
 
+## 7D. Fields added by the design review remediation (2026-11-23; extends schema 3)
+
+Per application: `installerStarted` and `installerCompleted` (each `{ happened, utc }`), `durationSeconds` or `null` with `durationUnknownReason`, `exitCode`, `exitCodeMeaning` (only where evidenced, else `null`), `packageDetected`, `versionDetected` and `versionSource`, `executableVerified` (`true`, `false` or `notApplicable`), `serviceVerified` (`notApplicable` unless validated), `verificationStrength` (`none`, `registration`, `executable`, `both`, `click-to-run`), `independentVerification` (`passed`, `failed`, `notChecked`), `manualAttention` (`{ required, reason }`), `finalStatus`. These keep the sanitised-report rule: no paths, names or SIDs. Session level: `sessionId`, `releaseVersion`, `releaseRecordReference`, `catalogueSequence`, `sessionOutcome` (`completed`, `cancelled`, `interrupted`, `failed`), `interruptionCause` (`technician-closed`, `dashboard-crash`, `helper-stopped`, `connection-lost`, `windows-restart`, `probable-power-loss`, `timed-out`, `unknown`).
+
+Session journal record types (append-only, written before and after each change): `session-opened`, `intent-start`, `installer-started`, `installer-exited`, `verification-result`, `timeout`, `cancel-requested`, `ui-closed-by-technician`, `second-session-refused`, `unprotected-launch`, `session-closed`. Extra final statuses: *Interrupted - outcome unknown*, *Interrupted - found installed and verified*, *Cancelled by technician*, *Requires manual attention - timed out*. Design only; see `PHD-3.0-SESSION-RESILIENCE-DESIGN.md`.
+
 ## 7A. Installation event (helper to dashboard), schema 1
 
 Every event is one JSON object with a strictly validated shape. The dashboard rejects unknown fields and caps the rate.
@@ -257,13 +265,16 @@ Describes the downloadable product so the portal page and the application can bo
   "releasedAt": "2026-11-22T00:00:00Z",
   "minBundleSequence": 1,
   "channel": "unsigned-development",
-  "signing": { "authenticode": "none-development", "thumbprint": null },
+  "notBefore": null,
+  "expiresAt": null,
+  "buildFlavour": "development",
+  "signing": { "certificateType": "none-development", "thumbprint": null },
   "locations": [],
   "notes": "Illustrative format only. Size and hash are unknown until a build exists."
 }
 ```
 
-Rules: `sha256` is 64 hex and `sizeBytes` a positive integer in a real release (both `null` here because no build exists); `channel` is `unsigned-development` or `internal-signed`; `locations` lists only approved hosts and never contains a script. The portal shows these values **for information only**; a hash on the page is never an authority. Authority comes from the manifest **after its signature is independently verified** against the pinned release key by the Release Verifier or by a previously verified copy of the application (release architecture 3). The application never downloads code and does not read this manifest to update itself (no self-update).
+Rules: `sha256` is 64 hex and `sizeBytes` a positive integer in a real release (both `null` here because no build exists); `channel` is `unsigned-development`, `test` or `production` (the word "internal" is not used); `buildFlavour` is `development` or `production` and must agree with `channel` and with the `keyId` prefix (`phd-dev-`/`phd-test-` only for development and test, `phd-release-key-N` only for production); `signing.certificateType` is `none-development`, `self-signed`, `enterprise-issued` or `public` (the last two are not evidenced and not approved); `notBefore` and `expiresAt` are RFC 3339 times that the Release Verifier checks (offline procedure, step 7); `locations` lists only approved hosts and never contains a script. The portal shows these values **for information only**; a hash on the page is never an authority. Authority comes from the manifest **after its signature is independently verified** against the pinned release key by the Release Verifier or by a previously verified copy of the application (release architecture 3). The application never downloads code and does not read this manifest to update itself (no self-update).
 
 **Bundle sources (data only).** The application reads the catalogue bundle from, in order: an imported file, a newer bundle fetched over HTTPS from the portal's static bundle files, the embedded bundle. It uses the newest that passes every check (signature, key, schema, unexpired, sequence not lower than the highest seen). Failing all, provisioning is blocked with instructions.
 
@@ -276,5 +287,11 @@ Rules: `sha256` is 64 hex and `sizeBytes` a positive integer in a real release (
 | Bundle | bad or missing signature; wrong `keyId`; expired; lower `sequence`; higher major `schemaVersion`; unknown field |
 | Request | any field beyond the schema; more than 16 apps; non-approved or ineligible app; mismatched bundle hash or sequence; oversize |
 | Event | unknown field or type; `seq` not increasing; `measure` with only one number; state outside the eleven; any free-text `operation`; oversize; rate above cap |
-| Release manifest | bad signature; `file` not `PHD-Installer.exe`; `sha256` malformed in a real release; `locations` containing a non-approved host or a script file extension (`.cmd`, `.bat`, `.ps1`) |
+| Release manifest | `channel` `production` with a development/test `keyId`; `buildFlavour` disagreeing with `channel`; missing `expiresAt` in a real release; bad signature; `file` not `PHD-Installer.exe`; `sha256` malformed in a real release; `locations` containing a non-approved host or a script file extension (`.cmd`, `.bat`, `.ps1`) |
 | Result | n/a (produced by the engine; validated for schema conformance in tests); must contain one entry per selected application |
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | Release manifest 7C: channels, `notBefore`, `expiresAt`, `buildFlavour`, `signing.certificateType`; validation rows. |

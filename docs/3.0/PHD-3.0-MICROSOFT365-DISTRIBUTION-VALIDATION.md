@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Microsoft 365 Distribution Validation (V-M1 to V-M8)
 
+> **Design Review Remediation (2026-11-23):** No content change; reviewed for consistency (V-M1 to V-M8 remain NOT RUN). Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Status: DESIGN AND VALIDATION PLAN ONLY. Every check below is NOT RUN.** This environment has no access to PHD's Microsoft 365 tenant, so I cannot execute any check and **none is claimed to have passed**. This document completes the eight checks as procedures, evidence requirements, pass criteria and consequences, so that PHD IT can run them and file the evidence. Decision 22 stays provisional until they are run.
 
 **Ground rules**
@@ -130,3 +132,9 @@ Decision 22 can move from **provisional** to **final** only when **V-M1, V-M2, V
 ## 5. What this plan does not do
 
 It does not upload anything real, change any tenant setting, create any policy exemption, buy any licence or assert any result. It does not replace the Windows validation guide: Microsoft 365 controls access and delivery, not what Windows does with the file once downloaded.
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | No content change; reviewed for consistency (V-M1 to V-M8 remain NOT RUN). |

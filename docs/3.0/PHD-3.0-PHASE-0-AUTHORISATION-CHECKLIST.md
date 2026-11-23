@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Phase 0 Test Authorisation Checklist
 
+> **Design Review Remediation (2026-11-23):** Section 2.5 added (P0-22 to P0-28); all unticked. Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Status: DESIGN ONLY. Every box below is unchecked, and every signature is blank.** Phase 0 is **controlled validation**, not implementation. Completing this checklist does **not** authorise implementation, deployment, publication, purchase or any change to production. It authorises only the harmless, isolated test work in section 4.
 
 Companion documents: `PHD-3.0-OWNER-APPROVAL-REGISTER.md` (decisions), `PHD-3.0-WINDOWS-SECURITY-VALIDATION-GUIDE.md`, `PHD-3.0-MICROSOFT365-DISTRIBUTION-VALIDATION.md`, `../WINDOWS-RD-01-TO-RD-07-EXECUTION-GUIDE.md`.
@@ -62,6 +64,18 @@ Companion documents: `PHD-3.0-OWNER-APPROVAL-REGISTER.md` (decisions), `PHD-3.0-
 | P0-20 | Windows test engineer, tenant administrator, release manager (test) and **independent reviewer named**; the reviewer is a different person from the tester for every series | Names on file | Owner | ☐ |
 | P0-21 | The person acting as Release Verifier in Phase 0 has run the offline verification test once on sample files | Rehearsal note | Named verifier | ☐ |
 
+### 2.5 Added by the design review remediation (2026-11-23)
+
+| ID | Item | Ready when | Responsible | Done |
+|---|---|---|---|---|
+| P0-22 | Owner has stated whether PHD operates an enterprise certification authority (OA-71); if none, S2 stays out of scope | Written statement | Owner | ☐ |
+| P0-23 | Key custodians, Signer, Verifier and IT Placers named, with separation of duties confirmed (OA-72); no production key is created in Phase 0 | Named list | Owner | ☐ |
+| P0-24 | Separate trusted channel for the IT Verification Record agreed (OA-74) | Written rule | Owner; Verifier | ☐ |
+| P0-25 | Verifier rehearsal covers all ten steps of the offline procedure using development keys and stand-in files only (extends P0-21) | Rehearsal record | Named verifier | ☐ |
+| P0-26 | Protected-folder test machine and TECH-account write tests scoped; stand-in release only (series D8 to D11) | Scope note | Windows test engineer | ☐ |
+| P0-27 | Resilience test scope accepted: eleven scenarios, stand-in installer only, virtual power-off on a snapshot (series G) | Scope note | Owner; Windows test engineer | ☐ |
+| P0-28 | Detection evidence scope accepted: read-only series H; no invented paths; no installation by series H | Scope note | Owner; Windows test engineer | ☐ |
+
 ## 3. Phase 0 scope and how each item is covered
 
 | Phase 0 item | Tests | Artifacts and machines | Can run before the product exists? |
@@ -112,3 +126,9 @@ Stop at once and tell the Owner if: a test would need a security setting changed
 ## 8. Phase 0 results at this moment
 
 All items **NOT READY** and all tests **NOT RUN**. Nothing in this document is evidence.
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | Section 2.5 added (P0-22 to P0-28); all unticked. |

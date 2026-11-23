@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Technical Design
 
+> **Design Review Remediation (2026-11-23):** Section 4.0.11 added (resilience and verification pointers). Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Status: DESIGN ONLY, PROPOSED.** No code exists for any item below.
 
 **Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
@@ -180,6 +182,10 @@ Phase 2B's structure (data, probes, logic, run) maps to C# as:
 
 **Rule: no invented percentages.** A percentage or byte count is displayed only if both values come from the source. An animated indeterminate indicator is allowed, but it carries no number. WinGet output formats must be tested (RD-style tests) before any parsing is relied on.
 
+### 4.0.11 Session resilience and per-application verification (added 2026-11-23)
+
+Interruption handling (dashboard close or crash, helper crash, pipe loss, restart, power loss, hang, timeout, cancel, second session, partial installation at next launch) is specified in `PHD-3.0-SESSION-RESILIENCE-DESIGN.md`. Key rules for implementers: a write-ahead journal entry precedes every installer launch; nothing re-runs automatically after an interruption; a new UI never reattaches to a running helper; installers are never killed; a global single-session lock exists. The per-application facts F1 to F9, the final-status table and report schema 3 are specified in `PHD-3.0-APPLICATION-VERIFICATION-MODEL.md`. An exit code never decides success by itself. **Not implemented.**
+
 ### 4.1 Install methods
 
 | Method | Behaviour in 3.0 |
@@ -236,3 +242,9 @@ Nothing measured. Assumptions to test: start-up time, memory, self-contained siz
 ## 10. Accessibility and localisation
 
 English only. Keyboard operation, visible focus, text status labels, high-contrast friendly styling. No localisation planned.
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | Section 4.0.11 added (resilience and verification pointers). |

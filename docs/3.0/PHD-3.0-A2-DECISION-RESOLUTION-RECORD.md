@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Amendment A2 Decision Resolution Record
 
+> **Design Review Remediation (2026-11-23):** No content change; historical record, reviewed for consistency. Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Status: DESIGN ONLY.** 2026-11-22. No implementation, signing, purchase, push, merge, deployment or publication. Phase 2B engine, generator, registry, site files and Netlify configuration unchanged.
 
 ## 1. What was decided (recorded as provisional direction)
@@ -38,3 +40,9 @@ New: `PHD-3.0-RELEASE-ARCHITECTURE.md`, `PHD-3.0-DECISION-REGISTER.md`, this rec
 ## 5. Blockers requiring you
 
 B1 Microsoft 365 gate checks; B2 approval of a clean Windows 11 Smart App Control test; B3 first-run location (decision 26); B4 key custodians and offline machine; B5 later approval to repoint Netlify at a 3.0 portal folder; B6 RD-01 to RD-07 on Windows; B7 architecture approval and implementation authorisation; B8 exe size once built. Decision 27 (Windows trust for the zero-cost certificate) waits on B2.
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | No content change; historical record, reviewed for consistency. |

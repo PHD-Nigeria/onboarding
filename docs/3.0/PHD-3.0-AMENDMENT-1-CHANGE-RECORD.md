@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Amendment A1 Change Record
 
+> **Design Review Remediation (2026-11-23):** No content change; historical record, reviewed for consistency. Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Design only.** Branch `design/phd-installer-3.0`. No code, Phase 2B engine, CMD generator, registry, test or deployment file was changed. Nothing pushed, merged or deployed. No paid tool, service, hosting or certificate introduced.
 
 ## 1. Requirement coverage
@@ -50,3 +52,9 @@
 ## 5. New decisions for you
 
 Decisions 16 to 21 in `PHD-3.0-ARCHITECTURE-DECISIONS.md`: one executable or two; Office setup window; sequential installs; icons; single-file fallback; stall threshold and heartbeat interval. Decisions 2 and 3 are re-stated (engine strategy and live channel).
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | No content change; historical record, reviewed for consistency. |

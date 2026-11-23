@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Release Architecture
 
+> **Design Review Remediation (2026-11-23):** Signing wording corrected; section 13 pointers added. Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Status: DESIGN ONLY, PROPOSED.** Nothing here is implemented, uploaded, published, deployed or purchased. "Verified" means I read the vendor page on 2026-11-22; "Not verified" means the vendor page I read did not say, or I am relying on general knowledge, and PHD IT must confirm it in PHD's own tenant or on a Windows test machine.
 
 **Amendment A2, decision resolution (2026-11-22):** this document implements your provisional direction on decisions 22 to 25 and the six mandatory reviews. It sits beside `PHD-3.0-SYSTEM-ARCHITECTURE.md` (2B), `PHD-3.0-SECURITY-ARCHITECTURE.md` and `PHD-3.0-DECISION-REGISTER.md`.
@@ -9,7 +11,7 @@
 | Step | What happens | Where | Trust it provides |
 |---|---|---|---|
 | 1 | Build `PHD-Installer.exe` (development builds unsigned) | IT build machine | none yet |
-| 2 | Sign the exe (Authenticode, zero-cost dev or internal certificate) | Offline signing machine | Integrity; **no public publisher trust** |
+| 2 | Sign the exe (Authenticode with a self-signed code-signing certificate, S1; no paid certificate) | Offline signing machine | Integrity; **no public publisher trust** |
 | 3 | Write the **release manifest** (version, SHA-256, size, minimum catalogue sequence, revoked versions) and sign it with the **release key** | Offline signing machine | Authenticity of the hash |
 | 4 | Upload the exe to the **release library** in PHD's existing Microsoft 365 storage (write access: release managers only) | Microsoft 365 | Access control by PHD sign-in |
 | 5 | Publish the signed release manifest and the portal pages | Netlify (static, tiny) | Convenience; not a trust anchor |
@@ -79,7 +81,7 @@ Three independent identities, never sharing a private key. The first two are the
 |---|---|---|---|---|
 | **Catalogue signing identity** | Catalogue bundles | ECDSA P-256 / SHA-256, `keyId` `phd-catalogue-key-N`, .NET cryptography | Up to two public keys in the app and helper | Signed content includes `purpose: "phd-catalogue-bundle"` |
 | **Release-manifest signing identity** | Release manifests | ECDSA P-256 / SHA-256, `keyId` `phd-release-key-N` | Up to two public keys in the app (for the verify function), in the verification procedure, never in the portal as authority | Signed content includes `purpose: "phd-release-manifest"` |
-| **Authenticode code-signing certificate** | `PHD-Installer.exe` | X.509 certificate: self-signed or PHD internal certificate at zero cost | Thumbprint published out of band; thumbprint also held in the release manifest | Windows mechanism; unrelated to the two ECDSA keys |
+| **Authenticode code-signing certificate** | `PHD-Installer.exe` | X.509 certificate: **self-signed code-signing certificate (S1)** at zero cost. An enterprise-issued certificate (S2) is **not evidenced**; a publicly trusted certificate (S3) is **outside the zero-cost baseline** | Thumbprint published out of band; thumbprint also held in the release manifest | Windows mechanism; unrelated to the two ECDSA keys |
 
 **Why the `purpose` field matters.** Both ECDSA schemes use the same algorithm. Without a signed `purpose`, a valid signature for a catalogue could be replayed as a release manifest or the reverse. The verifier rejects a file whose signed `purpose` or `keyId` prefix does not match the role. A catalogue key can therefore never authorise an executable hash, and a release key can never change what may be installed.
 
@@ -91,9 +93,9 @@ Three independent identities, never sharing a private key. The first two are the
 |---|---|---|
 | Development | Unsigned, labelled `unsigned-development`; isolated test machines only | Test keys, clearly labelled, never reused in production |
 | Controlled test (Windows 11 VM) | Self-signed certificate made with built-in Windows or .NET tooling, imported **only on the test machine** | Test keys |
-| Production, if approved | Self-signed or internal certificate; **trust distribution to employee machines is an owner decision (decision 27)** | Production keys under custody |
+| Production, if approved | Self-signed code-signing certificate (S1), if approved; **trust distribution to employee machines is an owner decision (decision 27), not approved** | Production keys under custody |
 
-**Limitation, stated plainly.** A self-signed or internal certificate is **not** trusted by Windows publishers' trust and gives no public publisher identity. Microsoft's SmartScreen table treats a self-signed file like an unsigned one: "Windows protected your PC" with a "Run anyway" step (**verified**). EV certificates no longer bypass SmartScreen either (**verified**), so even paid certificates would not remove the warning immediately, and a paid certificate is **not authorised** in any case.
+**Limitation, stated plainly.** A self-signed code-signing certificate is **not** trusted by Windows publishers' trust and gives no public publisher identity. Microsoft's SmartScreen table treats a self-signed file like an unsigned one: "Windows protected your PC" with a "Run anyway" step (**verified**). EV certificates no longer bypass SmartScreen either (**verified**), so even paid certificates would not remove the warning immediately, and a paid certificate is **not authorised** in any case.
 
 ## 5. Catalogue updates (decision 24)
 
@@ -189,3 +191,16 @@ Facts (**verified**): Free plan, 300 credits per month, no purchase of add-on cr
 ## 12. What stays unverified until PHD IT or a Windows test confirms it
 
 V-M1 to V-M8 (tenant behaviour); Smart App Control treatment of a non-public certificate; whether UAC shows a trusted publisher for the dev certificate; Mark-of-the-Web warning on a Microsoft 365 download; exe size; Netlify per-file limit; GitHub private-release access and plan; audit retention; whether PHD already operates App Control for Business or AppLocker.
+
+## 13. Design review remediation pointers (2026-11-23)
+
+- **Signing terminology:** the five mechanisms S1 to S5, what each provides and does not provide, and the withdrawal of the "PHD internal CA" wording are in `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Where this document says "Authenticode certificate" it means S1 unless stated; S2 is not evidenced and S3 is outside zero cost.
+- **Section 3 verification layers** are made exact and reproducible in `PHD-3.0-OFFLINE-RELEASE-VERIFICATION-PROCEDURE.md` (ten steps, role boundary, blank records). The verifier never trusts a public key or hash supplied with the executable.
+- **Placement, update and rollback** at the protected location are in `PHD-3.0-TECHNICIAN-OPERATING-WORKFLOW.md`; the IT placement step is an acknowledged additional operational cost.
+- **Release manifest fields** (`notBefore`, `expiresAt`, `buildFlavour`, `signing.certificateType`, channels `unsigned-development`, `test`, `production`) are defined in the schemas document 7C.
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | Signing wording corrected; section 13 pointers added. |

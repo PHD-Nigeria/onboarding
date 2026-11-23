@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Implementation Roadmap
 
+> **Design Review Remediation (2026-11-23):** Signing wording corrected; remediation note added. Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
 
 **Final readiness review (2026-11-22):** the hash on a download page is **informational only**; trust comes from a signed release manifest verified independently (IT Verification Record). Decision 26 is resolved as a **protected-location rule**. Decision 27 is resolved as a **policy** (no security setting weakened, no public-trust claim). Catalogue rollback has no override. See `PHD-3.0-FINAL-DESIGN-READINESS.md`.
@@ -104,14 +106,24 @@
 | | |
 |---|---|
 | Objectives | A pilot on IT-owned machines |
-| Tasks | Choose signing path within zero cost (internal certificate, pinned thumbprint, managed-machine trust); document what remains untrusted; publish `PHD-Installer.exe` with its SHA-256 (no zip-of-scripts experience); pilot with IT only; collect feedback; release record |
+| Tasks | Choose signing path within zero cost (self-signed code-signing certificate S1 with a thumbprint held by the Release Verifier; any managed-machine trust is a separate owner approval; no internal CA is assumed); document what remains untrusted; publish `PHD-Installer.exe` with its SHA-256 (no zip-of-scripts experience); pilot with IT only; collect feedback; release record |
 | Dependencies | Phases 0 to 6; decisions on custody |
 | Deliverables | `PHD-Installer.exe` pilot package, release record, pilot report |
 | Acceptance criteria | Pilot completes on enrolled and unenrolled test machines with the warnings documented |
 | Security risks | Software signing key; unknown-publisher prompts; Smart App Control |
-| Zero-cost tooling | Built-in signing tools with a self-signed or internal certificate |
+| Zero-cost tooling | Built-in signing tools with a self-signed code-signing certificate |
 | Exit criteria | You decide whether to widen the pilot. **Production readiness is not claimed by this plan** |
 
 ## Cross-phase rules
 
 The 3.0 product is the native `PHD-Installer.exe` single-window application; the Phase 2B `.cmd` generator is kept in the repository only (legacy, not an operational fallback, not in the 3.0 portal); acceptance requires AT-M1 to AT-M10; no deploy, no merge to `main`, no publish without separate written approval; no new application without the approval workflow; no purchase; the Phase 2B generator and its tests stay in the repository unchanged until you approve any retirement.
+
+## Design review remediation note (2026-11-23)
+
+Phase 1 specification work additionally covers: signing and key management design (no keys are generated in Phase 1), the offline verification procedure and verifier tool decision (OD-28), the technician workflow and protected-folder placement, session resilience, and the application verification model with report schema 3. Phase 0 gains checklist items P0-22 to P0-28 and Windows series G and H. No phase begins without its gate.
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | Signing wording corrected; remediation note added. |

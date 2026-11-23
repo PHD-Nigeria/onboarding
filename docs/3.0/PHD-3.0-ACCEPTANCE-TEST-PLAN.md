@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Acceptance Test Plan
 
+> **Design Review Remediation (2026-11-23):** Section 4C added: AT-K1 to K8, AT-O1 to O10, AT-P1 to P10, AT-R1 to R14, AT-V1 to V14; exit rule extended. Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Status: DESIGN ONLY, PROPOSED.** No test in this plan exists yet except where marked **(exists)**.
 
 **Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`. The **real-executable series AT-D (section 4B) is mandatory** alongside AT-M.
@@ -117,6 +119,91 @@ Ten gates (M1 to M10) are the owner's acceptance criteria verbatim in substance;
 | AT-M16 | **Dashboard honesty**: the final screen cross-checks against the helper's own summary and flags any discrepancy (spoofed or lost events) | U + W |
 | AT-M17 | **Packaging**: `PHD-Installer.exe` start-up does not leave files a standard user can modify in a location an elevated process loads from (single-file self-extraction check); the open issue in the technical design is closed with evidence | W |
 
+## 4C. Design review remediation tests (2026-11-23)
+
+All tests below are **planned and NOT RUN**. Kinds as defined at the top (U, I, S, W) plus **Review** (documented inspection). Windows tests use harmless stand-in artifacts and the isolated test machine only after Phase 0 authorisation. Trace: `PHD-3.0-TRACEABILITY-MATRIX.md`.
+
+### Signing and keys (Finding 1 and 4)
+
+| ID | Test | Kind |
+|---|---|---|
+| **AT-K1** | Terminology scan: no document, window text, portal text or report uses "PHD internal CA" or "internal certificate"; the five mechanism names (self-signed code-signing certificate, enterprise-issued code-signing certificate, publicly trusted Authenticode certificate, catalogue signing key, release-manifest signing key) are used consistently | S + Review |
+| **AT-K2** | Trust wording: for a self-signed build no window, portal text or report says trusted, verified publisher, safe or publicly signed; the window states not publicly trusted | S + W |
+| **AT-K3** | Secret scan: no private key, `.pfx`, `.p12`, key file or passphrase in the repository, portal folder or executable resources; a seeded fake key is detected (the scanner is itself tested) | S |
+| **AT-K4** | Key-class separation: a production build embeds no `phd-dev-` or `phd-test-` public key; a development build shows the permanent development banner; a build with a mixed trust list fails the release checklist | U + S |
+| **AT-K5** | A manifest or catalogue signed by a development key but labelled `production` is rejected by the production verifier and by the Release Verifier | U + S |
+| **AT-K6** | Domain separation among all mechanisms: catalogue signature presented as a release manifest (and the reverse) is rejected; an Authenticode thumbprint is never accepted as a manifest signature | U + S |
+| **AT-K7** | Revocation with test data: a revoked `keyId`, thumbprint and release version are each rejected | U |
+| **AT-K8** | Key ceremony dry run on paper with development keys: the Key Ceremony Record is completed, the fingerprint cross-check works, and no production key is created | Review |
+
+### Offline release verification (Finding 2)
+
+| ID | Test | Kind |
+|---|---|---|
+| **AT-O1** | Package receipt: the exe is not executed; source, media and time are recorded (procedure step 1) | Review |
+| **AT-O2** | A release with no separate-channel IT Verification Record, or one that arrived only inside the package, ends HOLD or REJECT | Review |
+| **AT-O3** | Public key not trusted from the package: an attacker-signed manifest shipped with its own key is rejected because the key fingerprint differs from the Key Ceremony Record (development keys only) | S |
+| **AT-O4** | A one-byte change in the manifest is rejected | S |
+| **AT-O5** | Hash and size: computed value, manifest and record must agree; a file that matches only the portal page is rejected | S |
+| **AT-O6** | Signer check: unsigned, wrong thumbprint, expired and revoked signer certificates are rejected; an "untrusted root" status on a self-signed build is neither a pass nor an automatic fail (thumbprint comparison decides) | S + W |
+| **AT-O7** | Version and expiry: expired, not yet valid, wrong version and unapproved downgrade are each rejected | U + Review |
+| **AT-O8** | Role separation: one person cannot complete preparer, signer and verifier roles for the same release (checklist and record check) | Review |
+| **AT-O9** | Result recording: a complete Verification Result Record exists for PASS, REJECT and HOLD runs | Review |
+| **AT-O10** | Placement: post-copy re-check runs; a mismatch removes the file and is reported; folder permissions are confirmed | W |
+
+### Protected folder and technician workflow (Finding 3)
+
+| ID | Test | Kind |
+|---|---|---|
+| **AT-P1** | Launch from Downloads: window opens, provisioning disabled, no elevation prompt, specified message (complements AT-D18) | W |
+| **AT-P2** | IT placement checklist refuses placement without a PASS record | Review |
+| **AT-P3** | Update procedure: verified new file placed under a temporary name, re-checked, swapped; previous release kept; no session active during the swap | W |
+| **AT-P4** | The TECH account cannot create, overwrite, rename or delete in the protected folder | W |
+| **AT-P5** | ACL inspection of the PHD image: Users have no write, delete or permission-change right | W |
+| **AT-P6** | No bypass: no command-line switch, shortcut argument, setting or registry flag enables provisioning from an unprotected path | S + W |
+| **AT-P7** | One-window check of the whole technician workflow: no console, no second window, only the UAC dialog besides the app | W |
+| **AT-P8** | Rollback: the previously verified release is restored by IT; a revoked release is removed from every test machine | W |
+| **AT-P9** | The window shows version and record reference; a mismatch with the IT record is noticed by the technician; it is shown as informational and is not a gate | W |
+| **AT-P10** | Each pre-provisioning check (path, signature self-check, catalogue, session lock, helper path) disables Start with a plain message when it fails | U + W |
+
+### Single-window resilience (Finding 5; stand-in installer only)
+
+| ID | Test | Kind |
+|---|---|---|
+| **AT-R1** | Dashboard closed during an installation: confirmation shown; current installer not killed; queue stops after it; remaining apps *Not started*; report says ended by the technician | W |
+| **AT-R2** | Dashboard crash: helper finishes the current app and stops; no new install starts; next launch shows interruption | W |
+| **AT-R3** | Helper crash: heartbeat loss shown as helper stopped, installer status unknown; helper is not restarted automatically; Start is blocked while a known installer process runs | W |
+| **AT-R4** | Named-pipe drop: both sides detect it; no reconnect is offered; recovery by records and detection | W |
+| **AT-R5** | Unexpected Windows restart: nothing resumes; no auto-start entry exists; next launch labels the interruption; restart-requested exit codes remain *Requires restart* | W |
+| **AT-R6** | Power loss (VM power-off): next launch detects every app in the previous queue, even if the last journal entry is missing; wording says probable | W |
+| **AT-R7** | Installer hang: only elapsed time shown, no fake percentage; long-run notices at 50 % and 90 % of the timeout | W |
+| **AT-R8** | Installer timeout: installer not killed; detection runs; queue pauses; technician offered wait, skip-and-continue, stop | W |
+| **AT-R9** | Cancel: confirmation text; installer not killed; status *Cancelled by technician*, not *Failed* | W |
+| **AT-R10** | Second session attempt (same user and different user): refused by the global lock; existing window offered; no second helper | W |
+| **AT-R11** | Partially completed installation at next launch: journal-versus-detection table shown; nothing re-runs | W |
+| **AT-R12** | No silent repeat: across R1 to R11 an instrumented stand-in counts installer launches; launches after an interruption are zero until an explicit technician Retry, which starts with a fresh state check | W |
+| **AT-R13** | Write-ahead: the intent record exists before the installer launches; a kill between the two is visible at the next launch | I + W |
+| **AT-R14** | Report wording for every scenario matches the specification; no statement claims recovery the design does not support | Review |
+
+### Exit codes versus independent verification (Finding 6)
+
+| ID | Test | Kind |
+|---|---|---|
+| **AT-V1** | Exit 0 with the application present: *Installed and verified*, strength shown | U + W |
+| **AT-V2** | Exit 0 with the application absent: *Installed but verification failed*, manual attention Yes | U + W |
+| **AT-V3** | Exit 0 with a probe error: *Installed but verification failed*, reason "could not check" | U |
+| **AT-V4** | The nine facts F1 to F9 are present for every application in every report; none is inferred from another | U |
+| **AT-V5** | Planned detection values for Chrome, VLC and WinRAR are confirmed or corrected on a test machine (RD evidence); no value is changed without evidence | W |
+| **AT-V6** | Target Office already present: *Already installed and verified*; nothing changed | W |
+| **AT-V7** | A different Office present: *Requires manual intervention*; logs show no uninstall, repair or replace action | W |
+| **AT-V8** | AnyDesk is offered only in the IT Support profile | U |
+| **AT-V9** | A non-zero exit code with the application detected: reported as verified with the disagreement noted and manual attention Yes | U |
+| **AT-V10** | Restart exit codes give *Requires restart*, never success | U |
+| **AT-V11** | HP Support Assistant: report states verification by registration only; no executable path is invented | U + Review |
+| **AT-V12** | Timeout with and without detection: statuses as in the model | U + W |
+| **AT-V13** | Static scan: the only WinGet identifiers in the product are the five approved ones plus the Office Deployment Tool identifier already used in Phase 2B | S |
+| **AT-V14** | Registration found but executable missing (and the reverse): reduced strength and manual attention | U |
+
 ## 5. Elevation and TECH/ADMIN (X)
 
 | ID | Test | Kind |
@@ -178,4 +265,12 @@ Ten gates (M1 to M10) are the owner's acceptance criteria verbatim in substance;
 
 ## 10. Exit rule
 
+**Added 2026-11-23:** acceptance additionally requires AT-K1 to AT-K8, AT-O1 to AT-O10, AT-P1 to AT-P10, AT-R1 to AT-R14 and AT-V1 to AT-V14 (section 4C), each with evidence; none has been run.
+
 A phase exits only when its tests have run and their evidence is filed. A control with no Windows evidence is described as "designed, not proven". **Acceptance of PHD Installer 3.0 additionally requires AT-M1 to AT-M10 and AT-D1 to AT-D5 and AT-D8 on Windows.**
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | Section 4C added: AT-K1 to K8, AT-O1 to O10, AT-P1 to P10, AT-R1 to R14, AT-V1 to V14; exit rule extended. |

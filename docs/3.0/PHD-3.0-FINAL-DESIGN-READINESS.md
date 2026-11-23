@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Final Design Readiness Review
 
+> **Design Review Remediation (2026-11-23):** Signing wording corrected; addendum added; verdict unchanged. Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Status: DESIGN AND VALIDATION PLANNING ONLY.** 2026-11-22, based on commit `30a192a` on `design/phd-installer-3.0`. Nothing was implemented, built, signed, uploaded, tested on Windows, purchased, pushed, merged or deployed. Phase 2B code, the CMD generator, the registry and the Netlify configuration are unchanged.
 
 **Approval tracking superseded by `PHD-3.0-OWNER-APPROVAL-REGISTER.md` (2026-11-22), which holds every decision with state, evidence, role, dependencies, financial implication and what it blocks. Nothing in it is marked approved. Phase 0 authorisation: `PHD-3.0-PHASE-0-AUTHORISATION-CHECKLIST.md`.**
@@ -65,7 +67,7 @@ Every statement in the design that depends on Windows or tenant behaviour is des
 
 | Requirement you set | How the design meets it | Residual (stated, not hidden) |
 |---|---|---|
-| Do not represent unsigned or self-signed builds as publicly trusted | Window text "Signed by the PHD internal certificate (not publicly trusted)"; portal says the same; never "verified publisher" | None by design |
+| Do not represent unsigned or self-signed builds as publicly trusted | Window text "Signed with a PHD self-signed code-signing certificate (not publicly trusted)"; portal says the same; never "verified publisher" | None by design |
 | Do not permit a standard user to replace privileged helper components | Protected-location rule; helper re-check; one exe in two modes avoids any extraction or copy step; a separate embedded helper, if chosen, is copied to an admin-only folder and opened with writes denied | A local administrator can replace the file; single-file packaging behaviour must be proven (AT-M17, series A5, D6) |
 | Do not trust a hash displayed on the same untrusted page | R-HASH; IT Verification Record; verify-release function in an already verified copy | The human channel carrying the record is the trust root; the **first** copy has nothing to verify it with except layers 2 to 4 |
 | Do not allow catalogue rollback | Embedded floor, protected high-water mark, no override, `minAppVersion` | Re-imaged machine can accept a bundle between the floor and the latest until expiry |
@@ -95,7 +97,7 @@ Every statement in the design that depends on Windows or tenant behaviour is des
 | VS Code and base C# extension | 0 | Licence terms to confirm (BL-13); **Visual Studio Community and C# Dev Kit are not used** |
 | xUnit, Pester, Node, jsdom | 0 | Open source |
 | WinGet, Office Deployment Tool | 0 | Existing Microsoft tools; Office licence already owned |
-| Authenticode self-signed or internal certificate; ECDSA keys | 0 | Built-in tooling; **not publicly trusted** |
+| Authenticode self-signed code-signing certificate; ECDSA keys | 0 | Built-in tooling; **not publicly trusted** |
 | Microsoft 365 release library | 0 | Existing licence; features such as audit retention depend on PHD's licence and **nothing is bought** if missing (V-M8) |
 | Netlify Free (portal only) | 0 | 300 credits per month, pauses at the limit; the binary is kept off it |
 | GitHub existing account | 0 | Alternative only |
@@ -123,3 +125,13 @@ No component in the design requires a purchase. Where a feature depends on a lic
 *What moves this to a GO for implementation.* Evidence for BL-01, BL-02 and BL-03 filed and independently reviewed; your confirmations (BL-04, BL-05, BL-09); named key custodians and Release Verifier (BL-07, BL-08); DPO notes (BL-12); then your written authorisation (BL-10). The full list with evidence and owners is in `PHD-3.0-OPEN-DECISIONS.md`.
 
 **Not a production-readiness claim.** Nothing here says the system is ready for production use.
+
+## Addendum (2026-11-23): design review remediation
+
+The GO/NO-GO above is unchanged by this addendum. **Phase 0, implementation and production remain NO-GO** until the owner authorises each gate. Six review findings were addressed in documentation (see `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`) and twelve new owner items OA-69 to OA-80 were raised. Nothing was tested; every validation result remains NOT RUN.
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | Signing wording corrected; addendum added; verdict unchanged. |

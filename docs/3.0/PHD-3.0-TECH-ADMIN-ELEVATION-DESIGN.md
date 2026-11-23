@@ -1,5 +1,7 @@
 # PHD Installer 3.0: TECH/ADMIN Elevation Design
 
+> **Design Review Remediation (2026-11-23):** Signing wording corrected; resilience and placement pointers added. Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Status: DESIGN ONLY, PROPOSED. Nothing has been tested on Windows.** The Phase 2B evidence for this area is mocks only; RD-03, RD-04 and RD-07 are not run.
 
 **Amendment A1 (2026-11-22):** the desktop dashboard must keep showing live per-application status for the whole session, so the **structured live event channel is now mandatory** (the earlier "file or none first, pipe later" path is withdrawn). The helper is a mode of `PHD-Installer.exe`. Cancellation, safe shutdown, heartbeat and re-attach are specified (sections 4, 5 and 5A).
@@ -29,7 +31,7 @@ A technician signs in as **TECH** (standard user). A separate **ADMIN** account 
 | Validation of every privileged operation | **Required**: the helper re-derives everything from the signed bundle |
 | Secure temporary storage | **Required**: protected run folder, not TECH's temp |
 | Process and execution identity verification | **Required, best effort** (section 6) |
-| Signed helper | Desired. Zero cost allows only a self-signed or internal certificate; see the security document for the limits |
+| Signed helper | Desired. Zero cost allows only a self-signed code-signing certificate (S1); see the signing document for the limits |
 
 ## 2A. One executable with a helper mode, or a separate signed helper? (Amendment A2)
 
@@ -41,7 +43,7 @@ Your override allows a separate signed helper executable operating behind the ma
 | **Separate signed helper embedded in the exe** | `PHD-Installer.exe` carries the helper; at elevation, a first elevated stage (still `PHD-Installer.exe`) copies the helper to an admin-only folder, verifies its SHA-256 and signature, and launches it from there | The long-running privileged work runs from a protected path, **but the first elevated stage is still started from the file the technician launched**, so the initial substitution risk (security design section 5) is removed for standard users **only** by the protected-location rule (decision 26: the file must sit in a folder a standard user cannot modify) | Acceptable if you want a distinct, separately signed privileged component; adds a stage and a file copy |
 | **Helper shipped as a second download** | Technician obtains two files | Contradicts "primary downloadable product is `PHD-Installer.exe`" | **Rejected** |
 
-Either acceptable form keeps the technician in **one window**: the helper never shows UI; its only visible element is the Windows UAC dialog. "Signed" at zero cost means signed with a self-signed or internal certificate, not publicly trusted (security design 6).
+Either acceptable form keeps the technician in **one window**: the helper never shows UI; its only visible element is the Windows UAC dialog. "Signed" at zero cost means signed with a self-signed code-signing certificate, not publicly trusted (security design 6).
 
 ## 3. Flow
 
@@ -138,7 +140,7 @@ Resolution in the helper (as Phase 2B): `Get-Command`-equivalent search, the all
 | R2. Provision App Installer for all users in the image | A one-time IT image step using Microsoft's package (obtained and approved by IT) | Free; requires an approved source for the package and testing |
 | R3. Controlled vendor installers (D3) | Schema supports `vendor-installer` with approved HTTPS source, SHA-256, signature, fixed arguments; **disabled and empty** until you approve specific apps; **no URL or hash is recorded for any current app** | Free; each app needs verified evidence before enabling |
 | R4. WinGet COM or PowerShell client modules | Considered; they rely on the same per-user package registration, so they do not remove the problem | Rejected for now |
-| R5. Prompt for ADMIN credentials inside the app and start a process as ADMIN | **Rejected permanently.** Violates the rule that the app never handles administrator credentials |
+| R5. Prompt for ADMIN credentials inside the app and start a process as ADMIN | **Rejected permanently.** Violates the rule that the app never handles administrator credentials | Rejected |
 
 ## 8. Machine-wide installation specifics
 
@@ -153,3 +155,13 @@ The app has no password field, never calls credential APIs, never writes credent
 ## 10. Evidence needed before this design can be called validated
 
 RD-01 to RD-07 (WinGet in ADMIN context, elevation quoting and identity labelling, log ACL, summary access) plus new tests (including event-stream flood handling, cancel semantics, UI-closed re-attach and heartbeat loss): pipe ACL and client identity, helper started non-elevated, hostile messages, declined UAC, Smart App Control on a clean Windows 11 image, and signed-helper UAC publisher display on managed and unmanaged machines.
+
+## Design review remediation note (2026-11-23)
+
+Helper crash, pipe loss and cancellation behaviour are fixed in `PHD-3.0-SESSION-RESILIENCE-DESIGN.md` (no automatic helper restart; installers never killed; no reattachment). The helper's integrity at the protected location is governed by `PHD-3.0-TECHNICIAN-OPERATING-WORKFLOW.md` and `PHD-3.0-OFFLINE-RELEASE-VERIFICATION-PROCEDURE.md`. Signing terms follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`.
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | Signing wording corrected; resilience and placement pointers added. |

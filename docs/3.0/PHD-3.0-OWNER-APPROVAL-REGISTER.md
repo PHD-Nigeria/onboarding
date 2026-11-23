@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Owner Approval Register
 
+> **Design Review Remediation (2026-11-23):** Section 3H added (OA-69 to OA-80); counts updated to 80 items; certificate wording corrected. Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Status: DESIGN ONLY.** 2026-11-22, branch `design/phd-installer-3.0`, built on commit `88050a9`. This register consolidates every decision found in the design documents and the earlier Phase 2B decision record. It does **not** authorise implementation, testing, publication or spending. **No decision is marked approved by me.** The "Owner response" column is blank on purpose: it is yours to fill in.
 
 Nothing was built, signed, tested, uploaded, purchased, pushed, merged or deployed in preparing it, and no real-device or tenant test has been run.
@@ -25,11 +27,11 @@ Nothing was built, signed, tested, uploaded, purchased, pushed, merged or deploy
 | State | Count | Items |
 |---|---|---|
 | 1 Architecturally recommended | 5 | OD-28, OD-29, OD-30, OD-31, OD-32 |
-| 2 Awaiting owner approval | 27 | 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 21, 23, 24, 25, 26, 27, SC-1, SC-2, SC-3, G0, P0 |
+| 2 Awaiting owner approval | 39 | 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 21, 23, 24, 25, 26, 27, SC-1, SC-2, SC-3, G0, P0, OA-69, OA-70, OA-71, OA-72, OA-73, OA-74, OA-75, OA-76, OA-77, OA-78, OA-79, OA-80 |
 | 3 Awaiting technical evidence | 15 | ADR-B10, ADR-B11, ADR-B12, RD-01, RD-02, RD-03, RD-04, RD-05, RD-06, RD-07, 4, 13, 14, 20, 22 |
 | 4 Blocked | 6 | D8, M1b, SC-4, G2, G3, G4 |
 | 5 Closed | 15 | D1, D2, D3, D4, D5, D6, D7, M1a, M1c, M3a, R1, R2, R3, R4, R5 |
-| **Total items** | **68** | |
+| **Total items** | **80** | |
 
 **Three items need your attention first.** (1) **SC-4:** the earlier decision M1b (pursue a publicly trusted code-signing certificate) conflicts with the zero-additional-cost requirement; I have not acted on it and need your choice. (2) **SC-1 to SC-3:** earlier decisions D1, D7 and M1a were made for the Phase 2B generator; the 3.0 desktop app is compiled and treats PowerShell as internal only, so please confirm their scope. (3) **Decisions 22 to 27** are recorded exactly as you proposed them and remain unapproved until you confirm.
 
@@ -128,6 +130,25 @@ Nothing was built, signed, tested, uploaded, purchased, pushed, merged or deploy
 | **SC-3** | Scope of M1a (two-part PowerShell installer) for 3.0 | 2 Awaiting owner approval | M1a is legacy Phase 2B; 3.0 uses signed catalogue plus request record | Owner confirmation | Owner | - | None (zero) | IMPL | — |
 | **SC-4** | M1b (publicly trusted certificate) versus zero additional cost | 4 Blocked | Cannot proceed without a funding decision. Options: (a) withdraw M1b for this project; (b) keep it as a separately funded request outside this project, spending nothing now; (c) fund it. I recommend (b) so the question is recorded but nothing is spent | Owner written choice | Owner | Funding authority outside this project | **Would cost money; not authorised** | PROD | — |
 
+### H. Items raised by the design review remediation (2026-11-23)
+
+All state **2 Awaiting owner approval**. Each depends on the design only; closing evidence is listed. Financial: **none** (zero cost) for every item.
+
+| ID | Decision | State | Architect recommendation | Evidence to close | Responsible role | Depends on | Financial | Blocks | Owner response |
+|---|---|---|---|---|---|---|---|---|---|
+| **OA-69** | Five-mechanism signing taxonomy and withdrawal of "PHD internal CA" wording (ADR-3-36) | 2 Awaiting owner approval | Recommended; documentation only | Owner confirmation; AT-K1, AT-K2 later | Owner | 25 | None (zero) | IMPL | — |
+| **OA-70** | Key classes and lifecycle: separate dev/test, catalogue, release and certificate keys; ceremony; custody; backup; rotation; revocation (ADR-3-37, ADR-3-38) | 2 Awaiting owner approval | Recommended | Owner confirmation; AT-K3 to AT-K8 later | Owner | 25, OD-29 | None (zero) | IMPL, PROD | — |
+| **OA-71** | Does PHD operate an enterprise certification authority? Owner supplies evidence or confirms none | 2 Awaiting owner approval | Treat as **none** unless evidenced; S2 stays conditional | Written statement; if yes, CA name, template, administrator, trust reach | Owner; PHD IT administrator | - | None if existing (zero) | P0 (P0-22) | — |
+| **OA-72** | Name Key Custodian A, Key Custodian B, Signer, Independent Release Verifier and IT Placers; confirm separation | 2 Awaiting owner approval | Recommended; no person fills preparer, signer and verifier for one release | Named list | Owner | 8 | None (zero) | P0 (P0-23), PROD | — |
+| **OA-73** | Adopt the offline release verification procedure (ties to OD-28) | 2 Awaiting owner approval | Recommended | Owner confirmation; rehearsal evidence (P0-25) | Owner; Verifier | OD-28, OA-72 | None (zero) | PROD | — |
+| **OA-74** | Agree the separate trusted channel for the IT Verification Record | 2 Awaiting owner approval | Recommended: signed hard copy or hand delivery, confirmed by voice with the Owner | Written channel rule | Owner; Verifier | OA-73 | None (zero) | P0 (P0-24), PROD | — |
+| **OA-75** | Authorised IT Placer list (administrators permitted to place or replace the executable) | 2 Awaiting owner approval | Recommended; named individuals, not a shared account | Named list | Owner; PHD IT administrator | 26 | None (zero) | PROD | — |
+| **OA-76** | Accept the protected-folder workflow including the **additional IT placement step** (ADR-3-41, decision 26 detail) | 2 Awaiting owner approval | Recommended | Owner confirmation; AT-P1 to AT-P10, Windows series D | Owner | 26, OA-75 | None (zero) | IMPL, PROD | — |
+| **OA-77** | Accept the resilience design: journal, no silent repeat, finish-then-stop, timeout pause, single-session lock, no reattachment; journal location and retention as proposed (OD-32) | 2 Awaiting owner approval | Recommended | Owner confirmation; AT-R1 to AT-R14; DPO note | Owner; DPO | OD-32 | None (zero) | IMPL | — |
+| **OA-78** | When the exe is launched from an unprotected folder: allow read-only functions, or the banner only | 2 Awaiting owner approval | Recommended default: banner and About only | Owner choice | Owner | 26 | None (zero) | IMPL | — |
+| **OA-79** | Adopt the verification model, nine facts, final-status table and report schema 3 | 2 Awaiting owner approval | Recommended | Owner confirmation; AT-V1 to AT-V14; RD evidence for detection values | Owner | RD-01 to RD-07 | None (zero) | IMPL | — |
+| **OA-80** | Accept that HP Support Assistant is verified by registration only until an executable path is evidenced | 2 Awaiting owner approval | Recommended | Owner choice; series H evidence | Owner; Windows test engineer | OA-79 | None (zero) | IMPL | — |
+
 ### G. Gates
 
 | ID | Decision | State | Architect recommendation | Evidence to close | Responsible role | Depends on | Financial | Blocks | Owner response |
@@ -206,7 +227,7 @@ All periods, roles and procedures below are **proposals for your decision**. Not
 |---|---|
 | **Catalogue signing key** | ECDSA P-256; **12-month lifetime**; the next key is generated in advance and already pinned in the app (the design pins current and next), so rotation needs no emergency release |
 | **Release-manifest signing key** | ECDSA P-256; **24-month lifetime**, same current-and-next arrangement |
-| **Authenticode certificate** | Self-signed or PHD internal; **24-month validity** (a proposal; the Windows evidence may change it); renewal starts **60 days** before expiry; the thumbprint is enrolled with the Release Verifier and listed in the signed release manifest |
+| **Authenticode certificate** | Self-signed code-signing certificate (S1; no internal CA is evidenced); **24-month validity** (a proposal; the Windows evidence may change it); renewal starts **60 days** before expiry; the thumbprint is enrolled with the Release Verifier and listed in the signed release manifest |
 | **Renewal** | New key or certificate made on the offline machine by the custodians; new release signed; the old one stays valid for verification of old releases until retired; every renewal is entered in the signing audit record |
 | **Revocation** | No CRL or OCSP exists for a self-signed certificate. Revocation therefore means: add the version and hash to `revoked` in a new signed release manifest; raise `minAppVersion` in the signed catalogue so older executables refuse to provision; stop pinning the key in the next release; remove the file from the library; if the fleet was ever told to trust the certificate (decision 27 requires separate approval), remove that trust through the same management route |
 | **Backup and recovery** | An encrypted backup of each private key on a **second** removable medium, held by the **other** custodian in a different physical location; passphrases sealed and split between custodians; a recovery drill each year on a throwaway key; if a key is lost, the pinned **next** key takes over and a new release is signed |
@@ -299,3 +320,9 @@ No item in this register requires spending. Hosting uses the existing Netlify Fr
 - **PRODUCTION: NO-GO.** Not before an implementation, a pilot (G3) and a separate deployment approval (G4), including any Netlify publishing-directory change.
 
 Approving the architecture is **not** approval to build or deploy the application.
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | Section 3H added (OA-69 to OA-80); counts updated to 80 items; certificate wording corrected. |

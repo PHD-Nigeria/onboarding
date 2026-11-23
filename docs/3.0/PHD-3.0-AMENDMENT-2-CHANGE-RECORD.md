@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Amendment A2 Change Record
 
+> **Design Review Remediation (2026-11-23):** Certificate wording corrected in one line; remains a historical record. Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 *Historical record. Later documents supersede it where they differ: the generator is repository-only (decision 23), hosting is Microsoft 365 for the executable (decision 22, provisional), and the portal hash is informational only (final readiness review).*
 
 **Status: DESIGN ONLY.** Date: 2026-11-22. Overrides conflicting earlier decisions. Nothing was implemented, pushed, merged, deployed, published or purchased. Zero additional cost is unchanged.
@@ -43,6 +45,12 @@ System architecture (2A, new 2B, diagram, tables), technical design (2A, 4.3), e
 
 - The executable's size is unmeasured, so Netlify credit figures (50, 100, 200 MB examples) are illustrative. Behaviour at the credit limit and any per-file size limit are unconfirmed.
 - GitHub Releases and Microsoft 365 storage as hosts are "to confirm" against PHD's actual settings.
-- With a self-signed or internal certificate the executable is not publicly trusted; Windows SmartScreen or Smart App Control may warn or block. Hash verification against the signed manifest is the mitigation, and it depends on the technician or IT doing the check.
+- With a self-signed code-signing certificate the executable is not publicly trusted; Windows SmartScreen or Smart App Control may warn or block. Hash verification against the signed manifest is the mitigation, and it depends on the technician or IT doing the check.
 - A separate embedded helper does not remove the initial substitution risk.
 - Single-file self-extraction, WinGet in the ADMIN context and progress measurability remain open and need Windows evidence. RD-01 to RD-07 are still not run.
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | Certificate wording corrected in one line; remains a historical record. |

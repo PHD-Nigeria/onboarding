@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Zero-Cost Technology Register
 
+> **Design Review Remediation (2026-11-23):** Signing wording corrected; section 7 zero-cost review added. Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Status: DESIGN ONLY, PROPOSED.** No purchase, subscription or card is authorised or required by this design. "Verified" means I read the vendor source on 2026-11-22; "To confirm" means I am relying on general knowledge and the owner or IT should confirm before depending on it. A free trial is never treated as a free solution.
 
 **Amendment A2, decision resolution (2026-11-22):** decisions 22 to 25 are recorded as provisional direction (Microsoft 365 for the executable, Netlify for the portal only; legacy generator in the repository only; signed data-only catalogue updates by HTTPS and import; separate catalogue and release signing identities). See `PHD-3.0-RELEASE-ARCHITECTURE.md` and `PHD-3.0-DECISION-REGISTER.md`.
@@ -23,13 +25,13 @@
 | WinGet / App Installer | Package installs | Microsoft, free | 0 | Per-user registration issue (design handles it) | Existing; behaviour unproven |
 | Office Deployment Tool | Microsoft 365 install | Microsoft, free | 0 (the Microsoft 365 licence already exists) | | Existing; unproven on device |
 | Built-in .NET cryptography (ECDSA) | Catalogue signature | Part of .NET | 0 | Software key only | Existing |
-| Windows built-in signing tools (self-signed or internal CA) | Authenticode for tests and managed machines | Part of Windows | 0 | **Not publicly trusted** | Existing |
+| Windows built-in signing tools (self-signed code-signing certificate; no internal CA is evidenced) | Authenticode for tests and managed machines | Part of Windows | 0 | **Not publicly trusted** | Existing |
 | Git and GitHub (existing) | Source, reviews, history | Existing account | 0 | **Plan not known to me.** Private-repo features such as branch protection and Actions minutes depend on the plan | To confirm plan |
 | GitHub Actions | Optional CI | Allowance on the existing plan | 0 within allowance | Not required: tests run locally. Do not enable anything that needs a card | To confirm |
 | Netlify (existing) | **Static portal and download page only** | Credit-based Free plan (**verified 2026-11-22**): 300 credits per month, no add-on credits on Free, production deploy 15 credits, bandwidth 20 credits per GB | 0 | **Sites pause when credits run out** (visitors see "Site not available"; no new production deploys) until the next billing cycle or an upgrade. Per-file size limit not stated on the pages I read. Not used for the binary (section 6, release architecture 9) | Verified |
 | GitHub Releases (existing) | Alternative host for the executable | Existing account | 0 | **Verified:** each release file under 2 GiB, up to 1,000 assets, no total release size limit, no bandwidth limit stated. **Not verified:** whether a private repository's assets can be downloaded without a GitHub account (assume an account with read access is needed); plan features | Alternative; to confirm |
 | Existing Microsoft 365 storage (SharePoint/OneDrive) | **Recommended host for `PHD-Installer.exe`** (provisional, gated) | Existing licence | 0 | **Verified:** 250 GB per file; storage 1 TB base plus 10 GB per licence on most plans; recycle bin counts toward storage; path limit 400 characters; administrators can block file types; sharing is limited by the most restrictive of tenant and site settings; "Anyone" links can be disabled. **Not verified (PHD IT must confirm, gates V-M1 to V-M8):** actual sharing settings, Conditional Access for new devices, `.exe` policy, download reliability, audit | Provisional |
-| Windows Authenticode self-signed or internal certificate | Zero-cost development and test signing of the exe | Built-in Windows or .NET tooling | 0 | **Not publicly trusted:** SmartScreen treats self-signed like unsigned (verified); Smart App Control's treatment of internal certificates is not stated by Microsoft's page (test) | Existing; behaviour to test |
+| Windows Authenticode self-signed code-signing certificate (S1) | Zero-cost development and test signing of the exe | Built-in Windows or .NET tooling | 0 | **Not publicly trusted:** SmartScreen treats self-signed like unsigned (verified); Smart App Control's treatment of a self-signed certificate is not stated by Microsoft's page (test) | Existing; behaviour to test |
 | App Control for Business / AppLocker | Possible fleet trust route **only if PHD already operates it** | Part of Windows | 0 if existing | Rules can trust publisher, publisher plus file name and version, or hash; organisation PKI is a listed certificate source; needs deployment to each managed endpoint; **not proposed for introduction** | Optional; to confirm |
 | Mermaid | Diagrams in docs | MIT | 0 | | To confirm |
 | Node.js and jsdom | Existing portal tests | Open source | 0 | | Existing |
@@ -44,7 +46,7 @@ Paid cloud hosting, Azure or AWS paid services, paid databases or APIs, paid CI,
 
 | Normally paid feature | Free alternative | Limitation |
 |---|---|---|
-| Publicly trusted code signing | Self-signed or internal certificate, pinned thumbprint, managed-machine trust | Warnings and possible Smart App Control block outside managed machines. **SignPath Foundation free signing is for open-source, OSI-licensed projects with no proprietary components (verified) and is not available for this internal tool** |
+| Publicly trusted code signing | Self-signed code-signing certificate (S1) with a pinned thumbprint held by the Release Verifier; any fleet trust is a separate owner approval | Warnings and possible Smart App Control block outside managed machines. **SignPath Foundation free signing is for open-source, OSI-licensed projects with no proprietary components (verified) and is not available for this internal tool** |
 | Hardware key custody | Offline machine, encrypted key file, two custodians (or an already-owned token) | Weaker than an HSM |
 | Backend database and dashboard | Local JSON reports, client-side audit viewer | No automatic central collection or live dashboard |
 | Authenticated portal | Portal contains nothing secret; audit data never reaches it | No per-user access control |
@@ -75,3 +77,20 @@ What Netlify does when credits run out and any per-file size limit are **not con
 ### 6.1 Exposure, not just average cost (A2 decision resolution)
 
 On the Free plan the real risk is not the monthly average but **who can spend the credits**. A public download URL on Netlify can be requested by anyone and repeatedly: about 125 downloads of an illustrative 100 MB file would use the month's credits, and the whole portal then **pauses and cannot be redeployed** until the next cycle, so a revocation notice could not be published. The recommended arrangement keeps the binary in Microsoft 365 (sign-in required) so that Netlify serves only kilobytes: about 0.001 credit for a 50 KB catalogue fetch (size in GB times 20). Cost to PHD stays zero in both arrangements; the difference is blast radius. See release architecture section 9.
+
+## 7. Zero-cost review of the remediation (2026-11-23)
+
+| Item | Cost | Note |
+|---|---|---|
+| Key ceremony machine, offline media, locked storage | 0 | Existing hardware and storage only; if none exists the owner decides (not assumed) |
+| Self-signed code-signing certificate (S1), software ECDSA keys | 0 | Built-in tooling; no HSM, no paid timestamping |
+| Enterprise-issued certificate (S2) | 0 only if PHD already operates the CA | **Not evidenced** |
+| Publicly trusted Authenticode certificate (S3) | **Not zero** | Outside the baseline; no spending authorised; M1b remains blocked on SC-4 |
+| Verifier workstation, hard copy records, removable media | 0 | Existing equipment |
+| Test machines, stand-in installer | 0 | Existing hardware and licences (OD-30, OD-31) |
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | Signing wording corrected; section 7 zero-cost review added. |

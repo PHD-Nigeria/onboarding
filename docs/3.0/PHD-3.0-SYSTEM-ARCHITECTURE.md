@@ -1,5 +1,7 @@
 # PHD Installer 3.0: System Architecture
 
+> **Design Review Remediation (2026-11-23):** Signing wording corrected (no internal CA); remediation note added. Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Status: DESIGN ONLY. PROPOSED, not approved.** Nothing in this document has been implemented. No code, registry, installer behaviour, deployment or Netlify setting was changed. Phase 2B Windows validation (RD-01 to RD-07) has **not** been run; nothing here assumes it has passed. Not production-ready.
 
 Date: 2026-11-22. Design branch `design/phd-installer-3.0` (from `phase-2b/installer-reliability` at `78f6d89`).
@@ -26,7 +28,7 @@ Constraints that shaped every choice: **zero additional cost** (no purchase, no 
 | Catalogue and manifests | **Static, versioned JSON** bundle (catalogue + profiles) signed **offline** (ECDSA P-256, detached signature, pinned public keys, expiry, sequence number) | 0 |
 | Portal | **Static**, existing HTML/CSS/JS on existing Netlify; **no backend**. Primary job: **access to the real `PHD-Installer.exe`** (download page with version, SHA-256, release notes). Also catalogue and profile view, optional request file, and an audit viewer that reads local report files in the browser only. **It generates no scripts** | 0 within the free allowance; serving the binary has a cost model (section 2B, register) |
 | Audit | Local protected logs and JSON; sanitised completion reports; technicians hand reports to IT through an existing channel; the portal can *view* them locally | 0 |
-| Signing | Unsigned builds for development; **self-signed or internal-CA certificate for isolated testing and for PHD-managed machines only**; **no claim of public trust** | 0 |
+| Signing | Unsigned builds for development; **self-signed code-signing certificate (S1) for isolated testing and, if the owner approves, for PHD-managed machines only; no PHD internal CA is evidenced**; **no claim of public trust** | 0 |
 
 Two statements the rest depends on:
 
@@ -186,3 +188,13 @@ The proposed layout is sound as a **target**. Recommendation: adopt it **additiv
 ## 10. Unresolved decisions
 
 Listed in `PHD-3.0-ARCHITECTURE-DECISIONS.md` (section 3). The ones that block Phase 1 are the engine strategy, the approach to hosting the app download, and whether the Phase 2B generator stays as a fallback.
+
+## Design review remediation note (2026-11-23)
+
+Six review findings are resolved in the new documents listed in `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`. Architecture consequences: five signing mechanisms (S1 to S5) with no assumed internal CA; an offline verification procedure with role separation; an acknowledged extra IT placement step; a write-ahead session journal with no silent repeat; and a verification model in which an exit code never equals success.
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | Signing wording corrected (no internal CA); remediation note added. |

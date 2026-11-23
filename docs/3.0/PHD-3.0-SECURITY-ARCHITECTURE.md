@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Security Architecture
 
+> **Design Review Remediation (2026-11-23):** Internal-CA wording removed from section 6 and threat text; threats T22 to T27 added (section 10). Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Status: DESIGN ONLY, PROPOSED.** Nothing here is implemented. No security shortcut is taken to satisfy the zero-cost rule; where zero cost cannot deliver a control, that is stated in section 9.
 
 **Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the only primary downloadable product; the portal gives access to that real executable, never a generated script; PowerShell is internal-only; the helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and not presented as 3.0. Zero cost unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
@@ -85,7 +87,7 @@ This is a **documented limitation**, not a solved problem, at zero cost. With a 
 | Item | Approach | Limit |
 |---|---|---|
 | Development builds | Unsigned, marked `unsigned-development` everywhere | Isolated test machines only (M1c) |
-| Isolated test and managed fleet | Self-signed or **PHD internal CA** code-signing certificate (free, created with built-in Windows or .NET tooling); thumbprint pinned in the bundle verification and published out of band; on managed machines add it to Trusted Publishers through the management tool PHD already has | **Not publicly trusted.** SmartScreen warnings and "unknown publisher" remain on unmanaged machines. **Windows 11 Smart App Control may block it entirely** (to be tested on a clean image) |
+| Isolated test and managed fleet | **Self-signed code-signing certificate (S1)** created with built-in Windows or .NET tooling at zero cost; its thumbprint is held by the Release Verifier and recorded in the Key Ceremony Record and release manifest, never trusted because it is shipped with the file. **No PHD internal CA is evidenced** (see `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`). Adding it to Trusted Publishers is a Windows trust change that needs separate owner approval (decision 27) and a management mechanism that has not been evidenced | **Not publicly trusted.** SmartScreen warnings and "unknown publisher" remain on unmanaged machines. **Windows 11 Smart App Control may block it entirely** (to be tested on a clean image) |
 | Catalogue signing | ECDSA key independent of the Authenticode certificate and of the release-manifest key | Software key |
 | Release-manifest signing | Separate ECDSA key (`phd-release-key-N`), offline | Software key; verifies the hash of the executable, not publisher trust |
 | Public trust | **Not available at zero cost.** Free signing offered by SignPath Foundation is limited to open-source projects with an OSI licence and no proprietary components (verified on its terms page), so it does not fit a private internal tool | Accepted limitation; document, do not hide |
@@ -109,7 +111,26 @@ Hostile inputs for pipe messages and bundle files (oversize, unknown fields, wro
 5. **Cross-device single-use request tracking.**
 6. **A safe launch from a user-writable folder** is not possible at zero cost; the design refuses to provision from there (decision 26) rather than relying on detection.
 
-7. **Windows publisher trust for the executable:** Smart App Control and SmartScreen treat a self-signed certificate as untrusted (SmartScreen table verified; Smart App Control's treatment of internal certificates is not stated by Microsoft's page and must be tested).
+7. **Windows publisher trust for the executable:** Smart App Control and SmartScreen treat a self-signed certificate as untrusted (SmartScreen table verified; Smart App Control's treatment of a self-signed certificate is not stated by Microsoft's page and must be tested).
 8. **Login-protected download on the free portal:** the executable is therefore kept in Microsoft 365, not on Netlify.
 
 Each is documented with the free alternative used and its limitation; none is replaced by a weaker silent shortcut.
+
+## 10. Threats added by the design review remediation (2026-11-23)
+
+| ID | Threat | Design response | Tests |
+|---|---|---|---|
+| T22 | Reviewers or the owner rely on a PHD internal CA that is not evidenced | Five-mechanism taxonomy; wording withdrawn | AT-K1 |
+| T23 | A development or test key or certificate becomes a production trust anchor | Key classes, key identifiers, build-flavour trust lists, `channel` rules | AT-K4, AT-K5 |
+| T24 | Verifier trusts a public key or hash delivered with the executable | Pre-established anchors; separate-channel record | AT-O3, AT-O5 |
+| T25 | An unverified file is placed in the protected folder | PASS record gate; post-copy re-check; role separation | AT-O10, AT-P2 |
+| T26 | Crash or restart leads to a silent repeat installation | Write-ahead journal; no auto-resume; fresh state check | AT-R12, AT-R13 |
+| T27 | Exit code 0 is reported as a successful installation | Independent verification; nine facts | AT-V1 to AT-V4 |
+
+Section 6 of this document is read together with `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`, which prevails on signing terms.
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | Internal-CA wording removed from section 6 and threat text; threats T22 to T27 added (section 10). |

@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Open Decisions and Blocker Register
 
+> **Design Review Remediation (2026-11-23):** Wording corrected; section 7 added (OA-69 to OA-80, BL-17 to BL-19). Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Status: DESIGN ONLY.** 2026-11-22, after the final design readiness review. Nothing has been implemented, tested on Windows, uploaded, signed, pushed, merged or deployed, and no real-device or tenant check has been run. "Evidence required" lists what must exist before an item closes; **no item closes without it.**
 
 **Approval tracking superseded by `PHD-3.0-OWNER-APPROVAL-REGISTER.md` (2026-11-22), which holds every decision with state, evidence, role, dependencies, financial implication and what it blocks. Nothing in it is marked approved. Phase 0 authorisation: `PHD-3.0-PHASE-0-AUTHORISATION-CHECKLIST.md`.**
@@ -48,13 +50,13 @@ Requirement: a standard user must not be able to replace privileged helper compo
 | Option | Effect | Verdict |
 |---|---|---|
 | A. Test machines only; accept the warnings | No fleet change; honest; no fleet rollout | **Allowed now** (default) |
-| B. IT deploys the internal certificate to the fleet's Trusted Publishers or Trusted Root | The certificate key becomes a fleet-wide code-trust anchor; compromise of that key trusts attacker code on every machine; a root is the broadest | **Rejected** at zero cost; only by separate security approval with strong key protection |
+| B. IT deploys the self-signed certificate to the fleet's Trusted Publishers or Trusted Root | The certificate key becomes a fleet-wide code-trust anchor; compromise of that key trusts attacker code on every machine; a root is the broadest | **Rejected** at zero cost; only by separate security approval with strong key protection |
 | **C. App Control for Business or AppLocker rule by publisher plus file name and minimum version, or by hash, signed policy, only if PHD already operates it** | Narrow, auditable trust for this one file; needs deployment to endpoints; a hash rule needs updating each release | **Acceptable, conditional** on PHD already running it and the Owner approving |
 | D. Turn off Smart App Control or SmartScreen, add antivirus exclusions, lower UAC | Weakens every machine | **Rejected, never** |
 | E. Tell technicians to click "Run anyway" in production | Normalises bypassing warnings; may be disabled by policy anyway | **Rejected** for production; test only |
 | F. Public trust (a paid certificate or signing service) | Costs money | **Outside this design; not authorised.** The Owner could open a funding request separately |
 
-**Policy resolved:** (1) no Windows security setting is weakened and no exclusion is added, in tests or production; (2) no document, window or page claims "publicly trusted", "verified publisher" or "trusted by Windows" for an unsigned or self-signed build; the window says "Signed by the PHD internal certificate (not publicly trusted)"; (3) any change to fleet trust is a **separate security decision** by the Owner; (4) the **mechanism** (A or C) is chosen only after Windows series A to C are recorded on the real target configuration; (5) **fleet rollout is NO-GO** until the exe has been shown to run on PHD's actual configuration without weakening a setting. If the evidence says it cannot, zero cost has no fleet route, and that is the finding.
+**Policy resolved:** (1) no Windows security setting is weakened and no exclusion is added, in tests or production; (2) no document, window or page claims "publicly trusted", "verified publisher" or "trusted by Windows" for an unsigned or self-signed build; the window says "Signed with a PHD self-signed code-signing certificate (not publicly trusted)"; (3) any change to fleet trust is a **separate security decision** by the Owner; (4) the **mechanism** (A or C) is chosen only after Windows series A to C are recorded on the real target configuration; (5) **fleet rollout is NO-GO** until the exe has been shown to run on PHD's actual configuration without weakening a setting. If the evidence says it cannot, zero cost has no fleet route, and that is the finding.
 
 ## 3. New decisions raised by this review
 
@@ -122,3 +124,13 @@ Requirement: a standard user must not be able to replace privileged helper compo
 5. Independent review of all evidence; the Owner decides G1, then G2.
 
 Nothing in this register authorises work, spending or publication.
+
+## 7. Items added by the design review remediation (2026-11-23)
+
+New owner items OA-69 to OA-80 are defined in `PHD-3.0-OWNER-APPROVAL-REGISTER.md` section 3H. The ones that most affect readiness: OA-71 (is there an enterprise CA), OA-72 (named custodians and roles), OA-74 (separate channel for the IT Verification Record), OA-76 (acceptance of the additional IT placement step) and OA-78 (Downloads launch behaviour). Blocker additions: **BL-17** no person named for custodian, signer, verifier or placer roles (closes with OA-72); **BL-18** the Release Verifier mechanism and its commands are not validated (closes with OD-28 and AT-O series); **BL-19** detection values for the six applications are unconfirmed on real devices (closes with RD series and series H). All remain open.
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | Wording corrected; section 7 added (OA-69 to OA-80, BL-17 to BL-19). |

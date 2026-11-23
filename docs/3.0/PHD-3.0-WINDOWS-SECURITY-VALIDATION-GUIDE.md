@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Windows Security Validation Guide
 
+> **Design Review Remediation (2026-11-23):** Series G, H and D8 to D11 added; results table extended; all NOT RUN. Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Status: VALIDATION PLAN ONLY. Every test below is NOT RUN.** No Windows test has been performed for this design and **none is claimed to have passed**. The procedures cover Smart App Control, SmartScreen, UAC, the protected-location rule, executable integrity and credential exposure. Results go into the blank record in section 8 and nowhere else.
 
 ## 0. Rules that cannot be bent
@@ -103,6 +105,46 @@ Expected by Microsoft's published table (verified): unsigned and self-signed fil
 
 E3 to E6 need the product's verifier and are **not runnable on the stand-in**.
 
+## 7B. Series G: single-window resilience (added 2026-11-23, Finding 5)
+
+Runs only against a **harmless stand-in installer** (an OD-31 artifact: a program that sleeps, writes a marker file and exits with a configurable code; it installs nothing). All tests: **NOT RUN**.
+
+| Test | Action | Record |
+|---|---|---|
+| G1 | Close the window during the stand-in run; answer No, then Yes | Confirmation text; stand-in not terminated; queue stops after it; journal entries |
+| G2 | End the UI process from outside | Helper behaviour; no new launches; next-launch screen |
+| G3 | End the helper process | Heartbeat-loss message time; stand-in still running or not; Start blocked while it runs |
+| G4 | Disrupt the pipe (test hook in the stand-in build only, not in a release) | Both sides' messages; no reconnect offered |
+| G5 | Restart the test VM during a run | No auto-start; next launch labels |
+| G6 | Power off the VM (virtual power-off) during a run | Journal state; all-apps detection; wording |
+| G7 | Stand-in that never exits within a shortened test timeout | Elapsed time only; notices; no fake progress |
+| G8 | Same, past the timeout | Not killed; queue pauses; three choices |
+| G9 | Press Cancel | Confirmation text; status |
+| G10 | Start a second instance as the same user and as a different user | Refusal; no second helper |
+| G11 | Relaunch after each of G1 to G9 | Table of journal versus detection; **count of stand-in launches = original only** until an explicit Retry |
+
+## 7C. Series H: application detection evidence (added 2026-11-23, Finding 6)
+
+Read-only. Uses the existing read-only state tool from Phase 2B and, on a clean test machine **where the applications have been installed by the owner-approved Phase 2B real-device tests (RD series)**, records what the machine actually shows. **No installation is performed by series H.** All tests: **NOT RUN**.
+
+| Test | Action | Record |
+|---|---|---|
+| H1 | For each approved application, record the uninstall-registration display name and version actually present | Observed values versus the planned patterns; **no pattern is changed without this evidence** |
+| H2 | Record which planned executable path exists | Observed versus planned |
+| H3 | For HP Support Assistant, record whether any executable path is evidenced | If none, the registration-only rule stands; any path proposed goes to the owner |
+| H4 | For Office, record the Click-to-Run configuration actually present | Observed product identifiers; no Office change is made |
+| H5 | Record whether any service is associated with each application | Only a service evidenced here may ever be checked; none is assumed |
+| H6 | Record the version metadata of each executable | Whether it can be used to strengthen verification |
+
+## 7D. Series D additions (protected folder workflow, Finding 3)
+
+| Test | Action | Record |
+|---|---|---|
+| D8 | IT Placer places a stand-in release with and without a PASS record on the test machine | Checklist refuses without a PASS record |
+| D9 | Update: temporary-name placement, re-check, swap; confirm no session was active | Folder listing before and after; hashes |
+| D10 | Rollback: restore the previous verified file; remove a revoked file | Folder listing; hashes |
+| D11 | Compare the version shown in the window with the IT record | Match and mismatch cases |
+
 ## 8. Optional series F: behaviour with the certificate trusted (needs separate owner approval)
 
 Only after the default series A to C are recorded. On a snapshot, the owner-approved administrator places the self-signed certificate in the trust store named in the approval, and series A to C are repeated for X0-S-trust. These results are labelled **"trusted certificate, test machine only"**, are never used as evidence that default configurations work, and the certificate is removed (snapshot restored) afterwards. This series is the only place a trust store is changed, and it is for observation, not to make a test pass.
@@ -122,6 +164,14 @@ Stop and ask the owner if: a test would need a security setting changed; real cr
 | A Smart App Control | A1-A6 | | | | NOT RUN | | |
 | B SmartScreen | B1-B5 | | | | NOT RUN | | |
 | C UAC and credentials | C1-C4 | | | | NOT RUN | | |
-| D Protected location and helper | D1-D7 | | | | NOT RUN | | |
+| D Protected location and helper | D1-D11 | | | | NOT RUN | | |
 | E Integrity and release | E1-E6 | | | | NOT RUN | | |
+| G Single-window resilience (stand-in) | G1-G11 | | | | NOT RUN | | |
+| H Application detection (read-only) | H1-H6 | | | | NOT RUN | | |
 | F Trusted certificate (optional) | repeat A-C | | | | NOT RUN | | |
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | Series G, H and D8 to D11 added; results table extended; all NOT RUN. |

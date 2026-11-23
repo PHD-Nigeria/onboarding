@@ -1,5 +1,7 @@
 # PHD Installer 3.0: Phase 2B Migration Matrix
 
+> **Design Review Remediation (2026-11-23):** Section 6 added (report schema 3, verification, interruption, Office rules). Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+
 **Status: DESIGN ONLY, PROPOSED.**
 
 **Amendment A2 (2026-11-22, overriding):** `PHD-Installer.exe` is a genuine native Windows application and the **only primary downloadable product**; the portal's primary job is to give access to that real executable (never a generated script); PowerShell may be an internal, hidden component only; the elevated helper may be a separate signed executable behind the one window; the Phase 2B `.cmd` generator is legacy and is not presented as PHD Installer 3.0. Zero cost is unchanged. See `PHD-3.0-AMENDMENT-2-CHANGE-RECORD.md`.
@@ -77,3 +79,18 @@ For every Adapt row, a **contract test** states the Phase 2B scenario and expect
 10. Elevation and pipe, end to end.
 
 Each step is released only with its Windows evidence recorded.
+
+## 6. Added by the design review remediation (2026-11-23)
+
+| Capability | Phase 2B behaviour | 3.0 treatment | Source of truth |
+|---|---|---|---|
+| Report schema | Schema 2 | Schema 3 with nine facts per application and session outcome (design only) | `PHD-3.0-APPLICATION-VERIFICATION-MODEL.md` |
+| Verification of success | Exit 0 plus HKLM uninstall or executable check; missing app after exit 0 is *Installed but verification failed* | Retained and generalised; strength and disagreement reported | Same |
+| Interrupted sessions | Not addressed (single script run) | Write-ahead journal, no silent repeat, next-launch recovery by detection | `PHD-3.0-SESSION-RESILIENCE-DESIGN.md` |
+| Office rules | Never uninstall or replace; other Office means manual intervention | Unchanged | Verification model 5.1 |
+
+## Revision history (Design Review Remediation)
+
+| Date | Change |
+|---|---|
+| 2026-11-23 | Section 6 added (report schema 3, verification, interruption, Office rules). |
