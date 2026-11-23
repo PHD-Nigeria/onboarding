@@ -71,7 +71,7 @@ Companion documents: `PHD-3.0-OWNER-APPROVAL-REGISTER.md` (decisions), `PHD-3.0-
 | P0-22 | Owner has stated whether PHD operates an enterprise certification authority (OA-71); if none, S2 stays out of scope | Written statement | Owner | ☐ |
 | P0-23 | Key custodians, Signer, Verifier and IT Placers named, with separation of duties confirmed (OA-72); no production key is created in Phase 0 | Named list | Owner | ☐ |
 | P0-24 | Separate trusted channel for the IT Verification Record agreed (OA-74) | Written rule | Owner; Verifier | ☐ |
-| P0-25 | Verifier rehearsal covers all ten steps of the offline procedure using development keys and stand-in files only (extends P0-21) | Rehearsal record | Named verifier | ☐ |
+| P0-25 | Verifier rehearsal covers all ten steps of the offline procedure using development keys and stand-in files only, including the untrusted-root versus invalid-signature cases of AT-O11 (extends P0-21) | Rehearsal record | Named verifier | ☐ |
 | P0-26 | Protected-folder test machine and TECH-account write tests scoped; stand-in release only (series D8 to D11) | Scope note | Windows test engineer | ☐ |
 | P0-27 | Resilience test scope accepted: eleven scenarios, stand-in installer only, virtual power-off on a snapshot (series G) | Scope note | Owner; Windows test engineer | ☐ |
 | P0-28 | Detection evidence scope accepted: read-only series H; no invented paths; no installation by series H | Scope note | Owner; Windows test engineer | ☐ |

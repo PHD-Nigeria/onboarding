@@ -31,7 +31,7 @@
 | Finding | Primary document | Decisions | Risks | Tests | Approvals |
 |---|---|---|---|---|---|
 | F1 Signing and certificate terminology | Signing and Key Management §1–2 | ADR-3-36 | RK-01, RK-02 | AT-K1, AT-K2 | OA-69, OA-71 |
-| F2 Offline release verification | Offline Release Verification Procedure | ADR-3-39, 3-40 | RK-05–RK-07 | AT-O1–O10 | OA-73, OA-74, OD-28 |
+| F2 Offline release verification | Offline Release Verification Procedure | ADR-3-39, 3-40 | RK-05–RK-07, RK-29 | AT-O1–O11 | OA-73, OA-74, OD-28 |
 | F3 Protected folder and technician workflow | Technician Operating Workflow | ADR-3-41 | RK-08–RK-10 | AT-P1–P10 | OA-75, OA-76, OA-78, Dec 26 |
 | F4 Key handling | Signing and Key Management §3–5 | ADR-3-37, 3-38 | RK-03, RK-04 | AT-K3–K8 | OA-70, OA-72, OD-29 |
 | F5 Single-window resilience | Session Resilience Design | ADR-3-42, 3-43 | RK-11–RK-14 | AT-R1–R14 | OA-77 |
@@ -65,3 +65,4 @@
 ## 5. Coverage statement
 
 Every REQ and every finding maps to at least one decision, risk, test and approval item. **No mapped item is closed by evidence**; all tests are NOT RUN and all approvals are outstanding.
+| 2 | 2026-11-23 | Final Authenticode verification correction: Step 6 now separates cryptographic signature validity from chain trust and signer identity (see procedure Step 6, AT-O6, AT-O11, RK-29). |

@@ -16,7 +16,7 @@
 | # | Finding | Result | Primary documents | New decisions | Owner items | Tests |
 |---|---|---|---|---|---|---|
 | 1 | Signing and certificate terminology | **Resolved in design.** No PHD internal CA is evidenced; wording withdrawn; five mechanisms defined with what each provides and does not provide | `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md` §1–2 | ADR-3-36 | OA-69, OA-71 | AT-K1, K2 |
-| 2 | Offline release verification | **Resolved in design.** Ten-step procedure, role boundary, blank records; verifier trusts only pre-established anchors | `PHD-3.0-OFFLINE-RELEASE-VERIFICATION-PROCEDURE.md` | ADR-3-39, 3-40 | OA-73, OA-74, OA-72 | AT-O1–O10 |
+| 2 | Offline release verification | **Resolved in design.** Ten-step procedure, role boundary, blank records; verifier trusts only pre-established anchors | `PHD-3.0-OFFLINE-RELEASE-VERIFICATION-PROCEDURE.md` | ADR-3-39, 3-40 | OA-73, OA-74, OA-72 | AT-O1–O11 |
 | 3 | Protected folder and technician workflow | **Resolved in design.** Placement, update, rollback, Downloads launch, integrity checks; extra IT step explicitly acknowledged | `PHD-3.0-TECHNICIAN-OPERATING-WORKFLOW.md` | ADR-3-41 | OA-75, OA-76, OA-78 | AT-P1–P10 |
 | 4 | Key handling | **Resolved in design.** Four key classes, lifecycle, ceremony, custody, test-key containment; no key created | Signing doc §3–5 | ADR-3-37, 3-38 | OA-70, OA-72 | AT-K3–K8 |
 | 5 | Single-window resilience | **Resolved in design.** Four state layers, journal, eleven scenarios with seven required answers each, no claimed recovery beyond records and detection | `PHD-3.0-SESSION-RESILIENCE-DESIGN.md` | ADR-3-42, 3-43 | OA-77 | AT-R1–R14 |
@@ -39,7 +39,7 @@ Lines corrected: security architecture (section 6 and threat text), release arch
 | 3 Release manifest verification | Step 4 |
 | 4 Obtaining and authenticating the public key | Step 3 (Key Ceremony Record fingerprint; the verifier computes it itself) |
 | 5 Executable hash calculation and comparison | Step 5 (computed = manifest = record; portal hash is not an input) |
-| 6 Signer identity and certificate information | Step 6 |
+| 6 Signer identity and certificate information | Step 6 (6a signature validity, 6b signer identity, 6c chain trust; corrected 2026-11-23) |
 | 7 Version and expiry | Step 7 |
 | 8 Rejection of invalid, expired, revoked or mismatched releases | Step 8 (table of verdicts and actions) |
 | 9 Recording the result | Step 9 and blank record 7.2 |
@@ -72,7 +72,7 @@ The nine facts (started, completed, exit code, package detected, version detecte
 | 3 | `PHD-3.0-TECHNICIAN-OPERATING-WORKFLOW.md` | **New** | Finding 3 |
 | 4 | `PHD-3.0-SESSION-RESILIENCE-DESIGN.md` | **New** | Finding 5 |
 | 5 | `PHD-3.0-APPLICATION-VERIFICATION-MODEL.md` | **New** | Finding 6 |
-| 6 | `PHD-3.0-RISK-REGISTER.md` | **New** | RK-01 to RK-28 |
+| 6 | `PHD-3.0-RISK-REGISTER.md` | **New** | RK-01 to RK-29 |
 | 7 | `PHD-3.0-TRACEABILITY-MATRIX.md` | **New** | Requirements, findings, decisions, risks, tests, approvals |
 | 8 | `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md` | **New** | This report |
 | 9 | `PHD-3.0-FINAL-DESIGN-CONSISTENCY-REPORT.md` | **New** | Consistency review |
@@ -105,3 +105,4 @@ Not marked approved: decisions 22 to 27, OD-28 to OD-32, OA-69 to OA-80, any tec
 ## 10. Phase 0 status
 
 No test was performed and no device, tenant, certificate, key or trust store was touched. RD-01 to RD-07, V-M1 to V-M8, the Windows security series (A to H), WinGet under ADMIN, protected-folder integrity, SmartScreen and Smart App Control, named-pipe security, single-file packaging and Microsoft 365 distribution are all **NOT RUN**.
+| 2 | 2026-11-23 | Final Authenticode verification correction: Step 6 now separates cryptographic signature validity from chain trust and signer identity (see procedure Step 6, AT-O6, AT-O11, RK-29). |

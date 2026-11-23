@@ -8,6 +8,7 @@
 | Rev | Date | Change |
 |---|---|---|
 | 1 | 2026-11-23 | New. |
+| 2 | 2026-11-23 | Final Authenticode verification correction: Step 6 now separates cryptographic signature validity from chain trust and signer identity (see procedure Step 6, AT-O6, AT-O11, RK-29). |
 
 ## 1. Checks performed (documentation checks only; no application code or Windows test was run)
 
@@ -17,7 +18,7 @@
 | ADR-3-01 to ADR-3-45 all defined, none duplicated | Scripted scan | Pass |
 | Every referenced AT-K, AT-O, AT-P, AT-R, AT-V test is defined in the acceptance plan | Scripted scan | Pass (no undefined reference) |
 | OA-69 to OA-80 defined in the approval register and referenced consistently | Scripted scan | Pass |
-| RK-01 to RK-28 defined in the risk register | Scripted scan | Pass |
+| RK-01 to RK-29 defined in the risk register | Scripted scan | Pass |
 | JSON blocks parse | Scripted parse of every JSON code block | Pass |
 | Table column counts consistent | Scripted scan | One pre-existing malformed row found and fixed (elevation design, option R5) |
 | Retired signing wording ("PHD internal CA", "internal certificate", "internal-CA certificate", "self-signed or internal") | Search of `docs/3.0` | None remain except where a document states that no internal CA is evidenced |
@@ -38,13 +39,14 @@
 | 8 | A malformed table row in the elevation design | Fixed |
 | 9 | Release verification previously described only in layers | Exact ten-step procedure added; release architecture points to it |
 | 10 | No document covered crash, restart or power-loss behaviour of the single window | Resilience design, tests AT-R1 to R14, validation series G, checklist P0-27 |
+| 11 | Offline procedure Step 6 let a thumbprint comparison and an "untrusted root" status stand in for proof of signature integrity (found by independent review) | Step 6 rewritten as 6a validity, 6b identity, 6c chain trust with a 12-row PASS/REJECT/HOLD table; AT-O6 rewritten; AT-O11 added; RK-29 added; guide E7; signing document rule R-SIGN 0 |
 
 ## 3. Cross-document consistency of the six findings
 
 | Finding | Architecture | Acceptance tests | Risks | Approval register | Phase 0 checklist | Windows guide |
 |---|---|---|---|---|---|---|
 | 1 Terminology | Signing doc; ADR-3-36 | AT-K1, K2 | RK-01, RK-02 | OA-69, OA-71 | P0-22 | A, B |
-| 2 Offline verification | Procedure; ADR-3-39, 3-40 | AT-O1–O10 | RK-05–RK-07 | OA-73, OA-74 | P0-24, P0-25 (P0-21 kept) | E |
+| 2 Offline verification | Procedure; ADR-3-39, 3-40 | AT-O1–O11 | RK-05–RK-07, RK-29 | OA-73, OA-74 | P0-24, P0-25 (P0-21 kept) | E |
 | 3 Protected folder | Workflow; ADR-3-41 | AT-P1–P10, AT-D18 | RK-08–RK-10 | OA-75, OA-76, OA-78 | P0-26 | D1–D11 |
 | 4 Keys | Signing doc; ADR-3-37, 3-38 | AT-K3–K8, AT-D14 | RK-03, RK-04 | OA-70, OA-72 | P0-23 | — |
 | 5 Resilience | Resilience doc; ADR-3-42, 3-43 | AT-R1–R14 | RK-11–RK-14 | OA-77 | P0-27 | G1–G11 |

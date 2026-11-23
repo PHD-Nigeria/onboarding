@@ -8,6 +8,7 @@
 | Rev | Date | Change |
 |---|---|---|
 | 1 | 2026-11-23 | New. Replaces the high-level verification layers in Release Architecture section 3 with an exact, reproducible procedure. |
+| 2 | 2026-11-23 | Final Authenticode verification correction: Step 6 now separates cryptographic signature validity from chain trust and signer identity (see procedure Step 6, AT-O6, AT-O11, RK-29). |
 
 ---
 
@@ -76,12 +77,34 @@ Each step has an **input**, an **action**, a **pass condition** and a **fail act
 2. Compare **three** values: computed hash; hash in the **signed manifest**; hash in the **IT Verification Record**. All three must be identical. Compare size likewise.
 3. **Pass:** all identical. **Fail:** any difference (including case-insensitive-only matches that are not byte-for-byte identical after normalising hexadecimal case) → REJECT. A hash printed on the portal is **not** an input.
 
-### Step 6 — Check signer identity and certificate information
+### Step 6 — Establish the signature's validity and the signer's identity (two separate findings)
 
-1. Read the Authenticode signature of the exe (candidate: `Get-AuthenticodeSignature`; **requires technical validation**).
-2. Check: a signature is present; the signer certificate's **thumbprint equals** the C-AUTH thumbprint in the Key Ceremony Record, the manifest and the IT Verification Record; the certificate is within its validity period; the thumbprint is not on the revocation list; the certificate subject matches the record.
-3. Record the reported status **as Windows reports it**. A self-signed (S1) certificate will normally report an untrusted-root style status on a machine that does not trust it; that status is **expected and is not itself a failure**, **and it is not a pass** — the pass/fail comes from the thumbprint comparison. A *valid, trusted* status is not accepted as a substitute for the thumbprint comparison either.
-4. **Pass:** thumbprint, validity and subject all match. **Fail:** unsigned, different thumbprint, expired, revoked, subject mismatch → REJECT.
+Step 6 produces **two independent findings**. Both must be established, and neither substitutes for the other. A third observation (chain trust) is recorded but is **not** evidence of validity.
+
+**6a. Cryptographic validity of the Authenticode signature.** The Verifier establishes that (i) the executable carries an Authenticode signature, (ii) the signature verifies mathematically against the public key of the signer certificate embedded in it, and (iii) the Authenticode digest recomputed over the executable's current content equals the digest the signature covers, so **the signed content has not been modified**. This finding is made **without relying on chain trust**. The mechanism **requires technical validation** and is part of OD-28: Windows's own signature status is one input but is not sufficient by itself, because an "untrusted root" outcome and some other failures can be reported under the same general status; the Verifier must read the specific underlying result (for example the status message or error code, to be confirmed on the verifier build) or use a verification that checks the signature and digest while ignoring chain trust. Until a validated mechanism exists, 6a cannot be completed and the result is **HOLD**.
+
+**6b. Signer identity.** The Verifier extracts the signer certificate **from the signature that 6a verified**, computes its thumbprint itself, and compares it with the C-AUTH thumbprint in **all three** independent sources: the Key Ceremony Record, the signed release manifest and the IT Verification Record. They must be identical. The Verifier also checks that the certificate is inside its validity period on the verified date (no timestamp service is used, so expiry is judged on the verification date), that its subject matches the record, that neither thumbprint nor certificate is on the revocation list, and that there is no additional, unexpected signature. **A matching thumbprint alone does not show signature integrity**: a modified or re-attached signature can carry the right certificate. 6b is meaningful only together with 6a on the same file.
+
+**6c. Chain trust (recorded, not decisive).** The Verifier records whether the chain is trusted on the verifier workstation. For the approved self-signed policy (S1) an **untrusted chain is the expected state** and does **not** by itself invalidate an otherwise valid signature. **"Untrusted root" is never proof that the signature is valid** and never a substitute for 6a. A *trusted* chain for an S1 certificate on the verifier workstation is unexpected (it means a trust store was changed) and is a HOLD.
+
+#### Step 6 outcomes
+
+| # | Observed outcome | Verdict | Reason and action |
+|---|---|---|---|
+| 6-1 | 6a valid, 6b all matches, chain **untrusted** (self-signed root) | **PASS for Step 6** | The expected S1 case. Untrusted status is recorded, not penalised. Other steps still apply |
+| 6-2 | 6a valid, 6b all matches, chain **trusted**, certificate type S2 or S3 (only if the owner has approved that type) | **PASS for Step 6** | Not expected in the zero-cost baseline |
+| 6-3 | 6a valid, 6b matches, chain trusted, certificate type S1 | **HOLD** | The verifier workstation trust store appears altered; investigate before any use; no trust change is authorised (decision 27) |
+| 6-4 | Chain untrusted but 6a **could not be established** (mechanism unvalidated, ambiguous status, or the specific error not readable) | **HOLD** | "Untrusted root" cannot be told apart from an invalid signature. Do not place. Resolve the mechanism (OD-28) and repeat |
+| 6-5 | **Unsigned** executable | **REJECT** | No signature present |
+| 6-6 | **Invalid or corrupted signature** (does not verify against the embedded certificate, malformed structure) | **REJECT** | Integrity or tampering |
+| 6-7 | **Hash mismatch** (the recomputed Authenticode digest differs from the signed digest: content modified after signing) | **REJECT** | Tampering. Distinct from the Step 5 file-hash mismatch, which is also REJECT |
+| 6-8 | **Expired certificate** on the verified date | **REJECT** | New release and certificate needed; no override |
+| 6-9 | **Revoked certificate** (on the verifier's revocation list, or revoked by an authority where that information is available) | **REJECT** | Offline, Windows revocation information is normally unavailable; **absence of revocation information is not a pass**, and the PHD revocation list is the authority for S1 |
+| 6-10 | **Unexpected signer or thumbprint mismatch** (different from any of the three sources, or the sources disagree with one another) | **REJECT** | If the three sources disagree among themselves, REJECT and notify the Owner; the Verifier never chooses which to believe |
+| 6-11 | Additional, unexpected signature or nested signature | **HOLD** | Owner decides; not expected |
+| 6-12 | 6a valid, 6b matches, but 6b's other checks (subject, validity period) cannot be confirmed | **HOLD** | Obtain missing record data |
+
+Any single REJECT row ends the procedure at Step 6. A HOLD is not a pass; the executable is not placed. The Verifier records which row applied, the underlying status text exactly as reported, and the three thumbprints compared.
 
 ### Step 7 — Check release version and expiry
 
@@ -94,10 +117,10 @@ Each step has an **input**, an **action**, a **pass condition** and a **fail act
 
 | Condition | Result | Action |
 |---|---|---|
-| Signature invalid; hash/size mismatch; thumbprint mismatch | **REJECTED — integrity or authenticity** | Do not place. Quarantine the package. Notify Owner and Release Manager. Preparer investigates (never the verifier). |
+| Signature invalid or unsigned; Authenticode digest or file hash/size mismatch; thumbprint mismatch | **REJECTED — integrity or authenticity** | Do not place. Quarantine the package. Notify Owner and Release Manager. Preparer investigates (never the verifier). |
 | Expired manifest or certificate | **REJECTED — expired** | Do not place. Owner decides on a new release. |
 | `keyId`, certificate or version on the revocation list | **REJECTED — revoked** | Do not place. If already placed anywhere, the IT Placer removes it (workflow section 7). |
-| No separate-channel record | **HOLD — unverifiable** | Do not place. Obtain the record. |
+| No separate-channel record; signature validity not establishable (6-4); trusted chain on an S1 certificate (6-3) | **HOLD — unverifiable** | Do not place. Obtain the record. |
 | Unapproved downgrade | **REJECTED — rollback** | Do not place. |
 
 A rejected release is never "fixed" by the verifier (no re-hashing to match, no editing the manifest).
@@ -151,7 +174,9 @@ Independent of the offline procedure, each session performs the **runtime integr
 | 3 | Public-key fingerprint equals Key Ceremony Record | | |
 | 4 | Manifest signature valid; purpose, channel | | |
 | 5 | SHA-256 and size: computed = manifest = record | | |
-| 6 | Signer thumbprint, validity, subject | | |
+| 6a | Signature cryptographically valid; signed content unmodified (method and exact status text) | | |
+| 6b | Signer thumbprint = Key Ceremony Record = manifest = IT record; validity; subject; revocation list; no extra signature | | |
+| 6c | Chain trust observed (expected untrusted for S1) — recorded, not decisive | | |
 | 7 | Version, `notBefore`/`expiresAt`, rollback floor | | |
 | 8 | Revocation list consulted (date of list) | | |
 | 9 | Verdict: PASS / REJECT / HOLD | | |
@@ -160,4 +185,4 @@ Independent of the offline procedure, each session performs the **runtime integr
 
 ## 8. Cross-references
 
-Signing terms: `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md` · Workflow: `PHD-3.0-TECHNICIAN-OPERATING-WORKFLOW.md` · Tests: AT-O1 to AT-O10 · Decisions: ADR-3-39 to ADR-3-40 · Risks: RK-05 to RK-07 · Approvals: OA-73 to OA-74.
+Signing terms: `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md` · Workflow: `PHD-3.0-TECHNICIAN-OPERATING-WORKFLOW.md` · Tests: AT-O1 to AT-O11 · Decisions: ADR-3-39 to ADR-3-40 · Risks: RK-05 to RK-07 · Approvals: OA-73 to OA-74.

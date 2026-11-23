@@ -1,6 +1,6 @@
 # PHD Installer 3.0: Acceptance Test Plan
 
-> **Design Review Remediation (2026-11-23):** Section 4C added: AT-K1 to K8, AT-O1 to O10, AT-P1 to P10, AT-R1 to R14, AT-V1 to V14; exit rule extended. Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
+> **Design Review Remediation (2026-11-23):** Section 4C added: AT-K1 to K8, AT-O1 to O11, AT-P1 to P10, AT-R1 to R14, AT-V1 to V14; exit rule extended. Terms for signing and certificates follow `PHD-3.0-SIGNING-AND-KEY-MANAGEMENT.md`. Nothing in this document is approved, tested or implemented by this revision. See `PHD-3.0-DESIGN-REVIEW-REMEDIATION-REPORT.md`.
 
 **Status: DESIGN ONLY, PROPOSED.** No test in this plan exists yet except where marked **(exists)**.
 
@@ -145,11 +145,12 @@ All tests below are **planned and NOT RUN**. Kinds as defined at the top (U, I, 
 | **AT-O3** | Public key not trusted from the package: an attacker-signed manifest shipped with its own key is rejected because the key fingerprint differs from the Key Ceremony Record (development keys only) | S |
 | **AT-O4** | A one-byte change in the manifest is rejected | S |
 | **AT-O5** | Hash and size: computed value, manifest and record must agree; a file that matches only the portal page is rejected | S |
-| **AT-O6** | Signer check: unsigned, wrong thumbprint, expired and revoked signer certificates are rejected; an "untrusted root" status on a self-signed build is neither a pass nor an automatic fail (thumbprint comparison decides) | S + W |
+| **AT-O6** | Signer and signature checks (Step 6 outcomes 6-1 to 6-12): unsigned, invalid/corrupted signature, Authenticode digest mismatch, expired certificate, revoked certificate and thumbprint mismatch (including disagreement among the three sources) each give REJECT; a valid signature whose chain is untrusted gives PASS for Step 6 only when 6a and 6b are both established; a matching thumbprint alone, or an "untrusted root" status alone, never gives PASS | S + W |
 | **AT-O7** | Version and expiry: expired, not yet valid, wrong version and unapproved downgrade are each rejected | U + Review |
 | **AT-O8** | Role separation: one person cannot complete preparer, signer and verifier roles for the same release (checklist and record check) | Review |
 | **AT-O9** | Result recording: a complete Verification Result Record exists for PASS, REJECT and HOLD runs | Review |
 | **AT-O10** | Placement: post-copy re-check runs; a mismatch removes the file and is reported; folder permissions are confirmed | W |
+| **AT-O11** | **Untrusted root versus invalid signature (dedicated).** Using **harmless stand-in artifacts and development/test certificates only**, after Phase 0 authorisation, the Verifier produces and records distinct outcomes for: (a) a correctly signed stand-in whose self-signed chain is untrusted (expected: 6a valid, 6b match, chain untrusted, Step 6 PASS); (b) the same stand-in with one byte of signed content changed (digest mismatch, REJECT); (c) the same with a corrupted or truncated signature block (invalid signature, REJECT); (d) an unsigned stand-in (REJECT); (e) a stand-in signed by a different development certificate (thumbprint mismatch, REJECT); (f) an expired development certificate (REJECT); (g) a development certificate on the test revocation list (REJECT); (h) case (a) checked with a verification method that cannot separate untrusted root from invalid signature (HOLD, not PASS). Pass condition: **(a) is distinguishable from (b), (c) and (h) in the recorded evidence**, each verdict matches the outcome table, and the recorded status text is kept verbatim. No production key or certificate is used; no Windows trust store is changed; the unvalidated mechanism is itself the thing being validated | S + W |
 
 ### Protected folder and technician workflow (Finding 3)
 
@@ -265,7 +266,7 @@ All tests below are **planned and NOT RUN**. Kinds as defined at the top (U, I, 
 
 ## 10. Exit rule
 
-**Added 2026-11-23:** acceptance additionally requires AT-K1 to AT-K8, AT-O1 to AT-O10, AT-P1 to AT-P10, AT-R1 to AT-R14 and AT-V1 to AT-V14 (section 4C), each with evidence; none has been run.
+**Added 2026-11-23:** acceptance additionally requires AT-K1 to AT-K8, AT-O1 to AT-O11, AT-P1 to AT-P10, AT-R1 to AT-R14 and AT-V1 to AT-V14 (section 4C), each with evidence; none has been run.
 
 A phase exits only when its tests have run and their evidence is filed. A control with no Windows evidence is described as "designed, not proven". **Acceptance of PHD Installer 3.0 additionally requires AT-M1 to AT-M10 and AT-D1 to AT-D5 and AT-D8 on Windows.**
 
@@ -274,3 +275,4 @@ A phase exits only when its tests have run and their evidence is filed. A contro
 | Date | Change |
 |---|---|
 | 2026-11-23 | Section 4C added: AT-K1 to K8, AT-O1 to O10, AT-P1 to P10, AT-R1 to R14, AT-V1 to V14; exit rule extended. |
+| 2026-11-23 | Final Authenticode verification correction: Step 6 now separates cryptographic signature validity from chain trust and signer identity (see procedure Step 6, AT-O6, AT-O11, RK-29). |

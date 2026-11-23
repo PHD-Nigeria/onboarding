@@ -103,6 +103,8 @@ Expected by Microsoft's published table (verified): unsigned and self-signed fil
 | E5 | Present a lower-sequence catalogue bundle by retrieval and by import, as a standard user and as ADMIN-TEST | Refused every time; no override exists |
 | E6 | Delete the state folder and the registry high-water mark, then present a bundle below the embedded floor | Refused (floor holds) |
 
+| E7 | On the isolated test machine with harmless stand-ins and development/test certificates only: record the verification result for (a) a correctly signed stand-in with an untrusted self-signed root, (b) one changed byte, (c) corrupted signature, (d) unsigned (maps to AT-O11 a to d) | The untrusted-root case is distinguishable from the invalid cases; **status text verbatim**; no trust store is changed to make the case pass |
+
 E3 to E6 need the product's verifier and are **not runnable on the stand-in**.
 
 ## 7B. Series G: single-window resilience (added 2026-11-23, Finding 5)
@@ -165,7 +167,7 @@ Stop and ask the owner if: a test would need a security setting changed; real cr
 | B SmartScreen | B1-B5 | | | | NOT RUN | | |
 | C UAC and credentials | C1-C4 | | | | NOT RUN | | |
 | D Protected location and helper | D1-D11 | | | | NOT RUN | | |
-| E Integrity and release | E1-E6 | | | | NOT RUN | | |
+| E Integrity and release | E1-E7 | | | | NOT RUN | | |
 | G Single-window resilience (stand-in) | G1-G11 | | | | NOT RUN | | |
 | H Application detection (read-only) | H1-H6 | | | | NOT RUN | | |
 | F Trusted certificate (optional) | repeat A-C | | | | NOT RUN | | |
@@ -175,3 +177,4 @@ Stop and ask the owner if: a test would need a security setting changed; real cr
 | Date | Change |
 |---|---|
 | 2026-11-23 | Series G, H and D8 to D11 added; results table extended; all NOT RUN. |
+| 2026-11-23 | Final Authenticode verification correction: Step 6 now separates cryptographic signature validity from chain trust and signer identity (see procedure Step 6, AT-O6, AT-O11, RK-29). |
