@@ -76,6 +76,13 @@ Companion documents: `PHD-3.0-OWNER-APPROVAL-REGISTER.md` (decisions), `PHD-3.0-
 | P0-27 | Resilience test scope accepted: eleven scenarios, stand-in installer only, virtual power-off on a snapshot (series G) | Scope note | Owner; Windows test engineer | ☐ |
 | P0-28 | Detection evidence scope accepted: read-only series H; no invented paths; no installation by series H | Scope note | Owner; Windows test engineer | ☐ |
 
+### 2.6 Added by Phase 0 readiness preparation (2026-11-23)
+
+| ID | Item | Ready when | Responsible | Done |
+|---|---|---|---|---|
+| P0-29 | Handling of development/test certificates and keys is approved in writing: where created (isolated build machine only), where held, never imported into any trust store on any machine, never committed to Git, destroyed and recorded at Phase 0 end; no production key or certificate is created | Written Owner approval; handling note | Owner | ☐ |
+| P0-30 | Zero-cost boundary confirmed for Phase 0: no purchase, subscription, licence, paid service or paid timestamp is needed; any step that would need one is a stop condition | Written Owner confirmation | Owner | ☐ |
+
 ## 3. Phase 0 scope and how each item is covered
 
 | Phase 0 item | Tests | Artifacts and machines | Can run before the product exists? |
@@ -93,7 +100,7 @@ Companion documents: `PHD-3.0-OWNER-APPROVAL-REGISTER.md` (decisions), `PHD-3.0-
 | Single-file extraction and tampering | A5 (extraction), D6 (planted file), E1 (tamper) | X0 built as single-file | Yes, for the stand-in only; the product's packaging is re-tested later (AT-M17) |
 | Phase 2B RD-01 to RD-07 (mandatory) | Execution guide | As the guide | Yes |
 
-Product-only tests (C3, C4, D3, D4, D5, D7, E4, E5, E6 and the AT series) are **deferred** and remain NOT RUN until an implementation exists and is authorised.
+Product-only tests (C3, C4, D3, D4, D5, D7, E4, E5, E6, the named-pipe access-control tests, the full single-window resilience series G1 to G11 and the AT series) are **deferred** and remain NOT RUN until an implementation exists and is authorised.
 
 ## 4. What this authorisation covers, and what it does not
 
@@ -132,3 +139,4 @@ All items **NOT READY** and all tests **NOT RUN**. Nothing in this document is e
 | Date | Change |
 |---|---|
 | 2026-11-23 | Section 2.5 added (P0-22 to P0-28); all unticked. |
+| 2026-11-23 | Section 2.6 added (P0-29 development/test certificate handling, P0-30 zero-cost boundary); deferred-test list extended (named-pipe tests and the full series G need the product). Both items unticked. See `PHD-3.0-PHASE-0-READINESS-PLAN.md`. |

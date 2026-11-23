@@ -321,8 +321,27 @@ No item in this register requires spending. Hosting uses the existing Netlify Fr
 
 Approving the architecture is **not** approval to build or deploy the application.
 
+## 10. Proposed design baseline designation (awaiting owner acceptance)
+
+**This is a proposal. The baseline is not approved, and passing checks does not make it so.** Acceptance is your explicit decision (G0).
+
+| Item | Value |
+|---|---|
+| Proposed designation | PHD Installer 3.0 design baseline candidate (the exact commit below) |
+| Branch | `design/phd-installer-3.0` |
+| Commit | `ee1862e` (full hash: `git rev-parse ee1862e`) |
+| Contents | 30 Markdown documents in `docs/3.0` |
+| Archive checksum (SHA-256) | `81f00e051501b88e21d17dd2ffa82684dff64d279f78cb38fdd33dab8b9dc847` |
+| How to reproduce | `git archive --format=zip --mtime="$(git show -s --format=%cI ee1862e)" --prefix=PHD-3.0/ ee1862e:docs/3.0 \| sha256sum` (the fixed modification time makes the bytes reproducible; verified three times) |
+| Earlier ZIP given to you | Checksum `de1eceef...ed1e0f`: **identical file contents, different bytes** (its timestamps were taken at build time, so that recipe was not byte-reproducible). Use the checksum above for the baseline |
+| Checks passed at proposal time | Branch and commit as reported; working tree clean; 30 documents; Steps 6a, 6b, 6c, AT-O11, RK-29, R-SIGN 0 and test E7 present; all cross-references resolve; JSON blocks parse; register state counts (80 items) match its rows; checklist P0-01 to P0-28 all unticked; every validation result NOT RUN |
+| Documents added after this commit | Owner decision summary and Phase 0 readiness plan; checklist items P0-29 and P0-30; one tightened resilience scenario. They are **not** part of the proposed baseline unless you say so |
+| Owner acceptance | ☐ Accepted   ☐ Not accepted   ☐ Accepted with changes (describe) |
+| Owner name, signature, date | |
+
 ## Revision history (Design Review Remediation)
 
 | Date | Change |
 |---|---|
 | 2026-11-23 | Section 3H added (OA-69 to OA-80); counts updated to 80 items; certificate wording corrected. |
+| 2026-11-23 | Section 10 added: proposed design baseline designation (commit and archive checksum), awaiting owner acceptance. No item changed state; companion documents `PHD-3.0-OWNER-DECISION-SUMMARY.md` and `PHD-3.0-PHASE-0-READINESS-PLAN.md`. |
