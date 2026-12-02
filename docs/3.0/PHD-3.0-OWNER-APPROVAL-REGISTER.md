@@ -422,13 +422,13 @@ Recorded exactly as instructed in the session. "As proposed" is applied literall
 | RES-1 | Approved as proposed (P0-17/P0-18 split with the blind fixture method) |
 | RES-2 | Approved as proposed (X3 IT Placer and ceremony machine preparer only; no Operator, witness or attendee) |
 | RES-3 | Approved as proposed (X2 standing second Verifier-class person) |
-| RES-4 | **Approval does not choose strict or split; the choice is still open.** No production key may be created until it is made |
+| RES-4 | **Strict reading chosen by the Owner (2026-12-02, same day, later message):** M or P makes a person a holder. Production needs two more Signer-class people (X4, X5). ADR-3-38 wording to follow this reading |
 | RES-5 | Approved as proposed (separate custody of K-REL and C-AUTH) |
 | RES-6 | Approved as proposed (ADMIN-TEST fixture reading and audit record; per-Placer disposable account) |
 | RES-7 | Approved as proposed (counter-signer definition; P0-20 role mapping; tenant administrator to be named by the Owner) |
 | RES-8 | Approved as proposed (Signing Request and witnessed Signing Log) |
-| RES-9 | **Open**: the proposal did not say whether E-1 extends to production |
-| RES-10 | **Open**: pre-signing content assurance was a candidate only |
+| RES-9 | **Decided by the Owner (2026-12-02, later message): E-1 extends to production.** The compensating controls and the X2 second signature remain required |
+| RES-10 | **Open**: the Owner's reply "RES-10." was ambiguous (required or not required); awaiting a clear answer |
 | RES-11 | Approved as proposed: X2 does not issue the record alone; no exception requested |
 | RES-12 | Approved as proposed: separate witness and counter-signer not required in Phase 0; the concentration is accepted and recorded (RK-33) |
 

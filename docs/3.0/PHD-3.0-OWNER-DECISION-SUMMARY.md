@@ -417,6 +417,8 @@ Checklist P0-17, P0-18 and the P0-23 note; signing document section 4.2; registe
 
 **Technical claims not establishable from documentation:** T-1 to T-10 (see the remediation plan). Notably T-1: no built-in tool is evidenced for computing the Authenticode digest.
 
+**Later Owner choices (2026-12-02):** RES-4 strict backup reading; RES-9 E-1 extends to production. Resulting minimum for a first production ceremony: 9 people, 5 beyond the four named (X1 to X5; X4 and X5 are now required). RES-10 is still awaiting a clear answer.
+
 The four names supplied (Uche, Nathaniel, Michael, Felix) do not fill X1 to X5. OA-72 remains OPEN.
 
 ### 3.3 OA-76: protected-folder workflow (and its cost)
