@@ -434,6 +434,22 @@ Recorded exactly as instructed in the session. "As proposed" is applied literall
 
 **Unchanged:** OA-72 stays open (X1, X2 and X3 unnamed; no written confirmations). Exceptions E-1 and E-2 are as in 11.2. No other OA item changed state; counts unchanged. Phase 0, implementation and production remain NO-GO. Expenditure remains NOT AUTHORISED. All validation results remain NOT RUN.
 
+### 11.6 Names supplied for the open positions (2026-12-02) — PROPOSED — AWAITING FORMAL CONFIRMATION
+
+Names are recorded exactly as supplied by the Owner (given names only; no surname, job title or contact detail was supplied and none is invented). **Supplying a name is not acceptance of a role and is not approval of any exception.** No staff confirmation has been received or recorded.
+
+| Position | Proposed person | Role in the approved model | Status |
+|---|---|---|---|
+| X1 | Remi | Key Custodian B (K-CAT); C-AUTH holder if CON-1 is accepted | PROPOSED — AWAITING FORMAL CONFIRMATION |
+| X2 | Chibuike | Standing second Verifier-class person: deputy Verifier, second signature on the record, witness for releases X2 does not verify | PROPOSED — AWAITING FORMAL CONFIRMATION |
+| X3 | Amaka | IT Placer; ceremony machine preparer before a ceremony only (no Operator, witness, observer or attendee) | PROPOSED — AWAITING FORMAL CONFIRMATION |
+| X4 | Adebayo | Backup holder for K-REL (strict reading, RES-4) | PROPOSED — AWAITING FORMAL CONFIRMATION |
+| X5 | *(not supplied)* | Backup holder for K-CAT and C-AUTH (strict reading) | **UNFILLED** |
+
+**Not established by the supplied names:** that each person is existing PHD staff and holds no other role; written confirmation; the tenant administrator (CH-10); RES-10. Each person must still be checked against the role matrix (none of Remi, Chibuike, Amaka or Adebayo may hold another role that conflicts with the position), and Adebayo and Remi must not be the same person as any other key holder.
+
+**OA-72 remains OPEN.** Unfilled or unconfirmed: X5; confirmations for X1 to X4; tenant administrator; RES-10. Phase 0, implementation and production remain NO-GO.
+
 ## Revision history (Design Review Remediation)
 
 | Date | Change |
