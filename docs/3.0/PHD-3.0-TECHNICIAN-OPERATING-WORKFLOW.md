@@ -43,6 +43,9 @@ Designed controls (all **require technical validation**, series D; none proven):
 
 ## 4. How the technician gets the IT Verification Record
 
+> **OWNER-APPROVED 2026-12-02 (RES-3, RES-7, RES-12). Recorded in register 11.5. Design only; nothing executed, signed or tested. OA-72 remains OPEN (X1 to X3 unnamed); Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-09, CH-11.)
+> Proposed wording: the Release Manager (uploader) never issues the IT Verification Record for a release that person uploaded. The record is issued by the Owner, or carries a counter-signature from an eligible counter-signer where the Owner is also the Verifier. The technician's role is unchanged: reads the reference only.
+
 The record's **reference and release version** reach the technician via: (a) the signed copy kept at the IT desk or shared drive of IT's choosing, and (b) the app's **About / Session** panel showing the exe's own version and the **reference of the record the exe was placed under** (the reference is written into the machine's installer folder by the IT Placer as a read-only text file **proposed**; mechanism requires validation). The technician **compares the version in the window against the version on the IT record**. The comparison is a sanity check, not a security decision. The portal page may show a hash and version for convenience; it is **informational only** (R-HASH).
 
 *This step provides assurance only that IT followed the procedure; it does not make a technician a verifier.*

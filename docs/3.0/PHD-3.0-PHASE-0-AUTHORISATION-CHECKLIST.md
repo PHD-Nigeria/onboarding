@@ -52,9 +52,9 @@ Companion documents: `PHD-3.0-OWNER-APPROVAL-REGISTER.md` (decisions), `PHD-3.0-
 | ID | Item | Ready when | Responsible | Done |
 |---|---|---|---|---|
 | P0-15 | Stand-in executable X0 source reviewed against the constraints in register 6.4 by a **second** person | Review record | Named builder; Independent reviewer | ☐ |
-| P0-16 | X0-U (unsigned) and X0-S (self-signed, certificate **not** imported on any test machine) built; SHA-256 and signer thumbprint recorded | Build log | Named builder | ☐ |
-| P0-17 | Offline release-verification test built; **test keys only**; works offline | Run on sample files | Named builder | ☐ |
-| P0-18 | Non-production signed catalogue prepared, labelled test, signed with test keys pinned nowhere | File hashes | Named builder | ☐ |
+| P0-16 | X0-U (unsigned) **built by the Release Preparer**; X0-S **produced by the Signer**, who creates the development self-signed certificate on the isolated build machine (handling per P0-29) and signs a copy of X0-U; the Preparer never holds or uses the certificate; the certificate is **not** imported on any test machine; SHA-256 of both files and signer thumbprint recorded in a build log signed by both, and checked by the Independent Reviewer. Separation of duties: Preparer ≠ Signer (OA-72, provisional Owner decision 2026-11-24; names provisional; **execution not authorised**) | Build log | Release Preparer (X0-U); Signer (X0-S); Independent Reviewer (check) | ☐ |
+| P0-17 | Offline release-verification test: sample files, unsigned manifest drafts and harness **assembled by the Release Preparer**; **every signed sample** (stand-in, test manifests, wrong-signer and expired-certificate cases) **signed by the Signer with development keys only**; the Verifier builds and signs nothing and prepares only their own workstation (or IT does; never the Preparer or Signer); **test keys only**; works offline; the Independent Reviewer checks the sample list and hashes before the rehearsal. Preparer ≠ Signer ≠ Verifier (OA-72; matrix rule; **execution not authorised**) | Run on sample files; sample list with hashes | Release Preparer (assemble); Signer (sign); Verifier (workstation); Independent Reviewer (check) | ☐ |
+| P0-18 | Non-production catalogue **prepared unsigned by the Release Preparer**, then **signed by a Signer-class holder of a development catalogue key** (the Signer until a second custodian is confirmed); the Preparer never holds the key; labelled test; signed with test keys pinned nowhere; development keys never touch a production signing machine; hashes checked by the Independent Reviewer. Preparer ≠ Signer (OA-72; matrix rule; **execution not authorised**) | File hashes | Release Preparer (prepare); Signer-class key holder (sign); Independent Reviewer (check) | ☐ |
 | P0-19 | Benign test files for V-M4 (a harmless executable) and V-M5 (random 100 MB and 200 MB files); no malware, no EICAR | Hash list | Release manager (test) | ☐ |
 
 ### 2.4 People
@@ -69,7 +69,7 @@ Companion documents: `PHD-3.0-OWNER-APPROVAL-REGISTER.md` (decisions), `PHD-3.0-
 | ID | Item | Ready when | Responsible | Done |
 |---|---|---|---|---|
 | P0-22 | Owner has stated whether PHD operates an enterprise certification authority (OA-71); if none, S2 stays out of scope | Written statement | Owner | ☐ |
-| P0-23 | Key custodians, Signer, Verifier and IT Placers named, with separation of duties confirmed (OA-72); no production key is created in Phase 0 | Named list | Owner | ☐ |
+| P0-23 | Key custodians, Signer, Verifier and IT Placers named, with separation of duties confirmed (OA-72); no production key is created in Phase 0. **Status 2026-11-24: names proposed and provisional. Unfilled: Key Custodian B (X1) and deputy verifier (X2), both needed before Phase 0 authorisation; IT Placer (X3), needed before D8 to D11; backup passphrase holders (X4, X5), needed before any production ceremony. Written confirmations missing. See register 11.2 and 11.3** | Named list | Owner | ☐ |
 | P0-24 | Separate trusted channel for the IT Verification Record agreed (OA-74) | Written rule | Owner; Verifier | ☐ |
 | P0-25 | Verifier rehearsal covers all ten steps of the offline procedure using development keys and stand-in files only, including the untrusted-root versus invalid-signature cases of AT-O11 (extends P0-21) | Rehearsal record | Named verifier | ☐ |
 | P0-26 | Protected-folder test machine and TECH-account write tests scoped; stand-in release only (series D8 to D11) | Scope note | Windows test engineer | ☐ |
@@ -140,3 +140,11 @@ All items **NOT READY** and all tests **NOT RUN**. Nothing in this document is e
 |---|---|
 | 2026-11-23 | Section 2.5 added (P0-22 to P0-28); all unticked. |
 | 2026-11-23 | Section 2.6 added (P0-29 development/test certificate handling, P0-30 zero-cost boundary); deferred-test list extended (named-pipe tests and the full series G need the product). Both items unticked. See `PHD-3.0-PHASE-0-READINESS-PLAN.md`. |
+| 2026-11-24 | P0-16 reworded for the Preparer/Signer split (OA-72 GAP-3, provisional Owner decision; execution not authorised). P0-23 status note added. P0-17 and P0-18 not changed (GAP-6 awaits Owner decision). All items remain unticked; Phase 0 remains NO-GO. |
+| 2026-11-24 | P0-17 and P0-18 reworded so that building and signing are separate roles (Preparer/Signer is a matrix ✗ rule). P0-23 status note updated with the staffing positions needed. No item added, ticked or removed; Phase 0 remains NO-GO. |
+
+## Proposed amendment (OA-72 Rev 4, 2026-12-02)
+
+> **OWNER-APPROVED 2026-12-02 (RES-1). Recorded in register 11.5. Design only; nothing executed, signed or tested. OA-72 remains OPEN (X1 to X3 unnamed); Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-01, CH-02, CH-14.)
+
+Proposed wording for **P0-17** (the P0-17 row above is **not changed**): replace "every signed sample ... signed by the Signer with development keys only" with the blind fixture method (Felix writes the plan and prepares unsigned files; Nathaniel creates labelled test certificates and signs; the mapping is sealed with the Independent Reviewer; the Preparer holds no certificate; the Verifier is blind), and state that the development certificate is held with X1's role once X1 exists. No item is added, ticked or removed. All items remain unticked.

@@ -61,6 +61,9 @@ No private key is in the repository, the portal, Microsoft 365 or the applicatio
 
 ## 3. Authenticity of the downloaded executable (review 2, revised in the final readiness review)
 
+> **OWNER-APPROVED 2026-12-02 (RES-8). Recorded in register 11.5. Design only; nothing executed, signed or tested. OA-72 remains OPEN (X1 to X3 unnamed); Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-04.)
+> Proposed addition to layer 3: the IT Verification Record's content is bound to the Owner's pre-signing **Signing Request** and to the witnessed **Signing Log**. This is a human record, not a cryptographic control. The unsigned hash B cannot be compared with the signed file's hash H; see procedure 7.0.
+
 **Rule R-HASH.** A hash shown on the download page, or anywhere delivered by the **same system as the file**, is **informational only and is never trusted by itself**. A hash becomes authoritative only when it comes from a **release manifest whose signature has been independently verified** against the pinned release public key, by a party or tool that does not depend on the download page or the library. If the portal and the library were both altered, an attacker could change the file **and** the displayed hash; only the signature (and a human channel) stands outside that.
 
 | Layer | Checks | Defeats | Does not defeat |
@@ -185,6 +188,9 @@ Facts (**verified**): Free plan, 300 credits per month, no purchase of add-on cr
 - **Guard (acceptance AT-D4, extended):** a static scan of the 3.0 portal folder fails the build if it finds the generator or engine files, any `.cmd`, `.bat` or `.ps1`, or a link to them.
 
 ## 11. Release procedure (design)
+
+> **PARTLY OWNER-APPROVED 2026-12-02 (RES-8, RES-10); the RES-4, RES-9 and RES-10 portions still await an Owner choice. Recorded in register 11.5. Design only; nothing executed, signed or tested. OA-72 remains OPEN (X1 to X3 unnamed); Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-04, CH-06.)
+> Proposed insertion: before signing, the Owner recomputes B (and D) from the same unsigned file and issues the Signing Request. At signing, the witness confirms the file's B equals the SR; after signing the witness records H, S and D in the Signing Log. A pre-signing content assurance step (an independent rebuild or source review) is a **candidate only (RES-10)**; byte-reproducibility of a single-file build is unknown (T-3).
 
 1. Build and test (all tests, including AT-D series). 2. Record version, SHA-256, size. 3. Sign the exe offline. 4. Write and sign the release manifest. 5. Upload the exe to the Microsoft 365 release library; confirm the hash of the uploaded file by downloading it. 6. Publish the manifest and portal pages (separate deployment approval, not given). 7. Announce the version and hash on a second channel. 8. Update the archive log. 9. Keep the previous release in the archive. A release without every step is not released.
 

@@ -246,6 +246,9 @@ The Phase 2B per-application fields (start, finish, duration, status, reason, at
 
 ## 7C. Release manifest (signed), schema 1
 
+> **OWNER-APPROVED 2026-12-02 (RES-8). Recorded in register 11.5. Design only; nothing executed, signed or tested. OA-72 remains OPEN (X1 to X3 unnamed); Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-04.)
+> Proposed optional fields (schema 1 extension): `preSigningSha256`, `authenticodeDigest`, `authenticodeDigestAlgorithm`, `signingLogRef`. The K-REL signature would attest them, but their independence comes from the Owner's Signing Request and the witnessed log, not from the manifest. Not part of the schema until adopted.
+
 Describes the downloadable product so the portal page and the application can both check the file. It is signed like the catalogue bundle (exact bytes, detached ECDSA signature; the same key or a separate release key is a custody decision).
 
 ```json

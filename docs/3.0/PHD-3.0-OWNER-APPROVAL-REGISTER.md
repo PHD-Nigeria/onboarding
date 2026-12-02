@@ -139,7 +139,7 @@ All state **2 Awaiting owner approval**. Each depends on the design only; closin
 | **OA-69** | Five-mechanism signing taxonomy and withdrawal of "PHD internal CA" wording (ADR-3-36) | 2 Awaiting owner approval | Recommended; documentation only | Owner confirmation; AT-K1, AT-K2 later | Owner | 25 | None (zero) | IMPL | — |
 | **OA-70** | Key classes and lifecycle: separate dev/test, catalogue, release and certificate keys; ceremony; custody; backup; rotation; revocation (ADR-3-37, ADR-3-38) | 2 Awaiting owner approval | Recommended | Owner confirmation; AT-K3 to AT-K8 later | Owner | 25, OD-29 | None (zero) | IMPL, PROD | — |
 | **OA-71** | Does PHD operate an enterprise certification authority? Owner supplies evidence or confirms none | 2 Awaiting owner approval | Treat as **none** unless evidenced; S2 stays conditional | Written statement; if yes, CA name, template, administrator, trust reach | Owner; PHD IT administrator | - | None if existing (zero) | P0 (P0-22) | — |
-| **OA-72** | Name Key Custodian A, Key Custodian B, Signer, Independent Release Verifier and IT Placers; confirm separation | 2 Awaiting owner approval | Recommended; no person fills preparer, signer and verifier for one release | Named list | Owner | 8 | None (zero) | P0 (P0-23), PROD | — |
+| **OA-72** | Name Key Custodian A, Key Custodian B, Signer, Independent Release Verifier and IT Placers; confirm separation (names proposed, **awaiting formal confirmation**; provisional decisions and open items in section 11.2; **OPEN**) | 2 Awaiting owner approval | Recommended; no person fills preparer, signer and verifier for one release | Named list | Owner | 8 | None (zero) | P0 (P0-23), PROD | — |
 | **OA-73** | Adopt the offline release verification procedure (ties to OD-28) | 2 Awaiting owner approval | Recommended | Owner confirmation; rehearsal evidence (P0-25) | Owner; Verifier | OD-28, OA-72 | None (zero) | PROD | — |
 | **OA-74** | Agree the separate trusted channel for the IT Verification Record | 2 Awaiting owner approval | Recommended: signed hard copy or hand delivery, confirmed by voice with the Owner | Written channel rule | Owner; Verifier | OA-73 | None (zero) | P0 (P0-24), PROD | — |
 | **OA-75** | Authorised IT Placer list (administrators permitted to place or replace the executable) | 2 Awaiting owner approval | Recommended; named individuals, not a shared account | Named list | Owner; PHD IT administrator | 26 | None (zero) | PROD | — |
@@ -339,9 +339,107 @@ Approving the architecture is **not** approval to build or deploy the applicatio
 | Owner acceptance | ☐ Accepted   ☐ Not accepted   ☐ Accepted with changes (describe) |
 | Owner name, signature, date | |
 
+## 11. OA-72 personnel and separation-of-duties record (proposed; awaiting owner decision)
+
+### 11.1 Original proposal (2026-11-23) — preserved; statuses superseded by 11.2 where they differ
+
+OA-72 remains **2 Awaiting owner approval**. This section records proposals only; no item changed state and the item counts are unchanged. Full analysis: `PHD-3.0-OWNER-DECISION-SUMMARY.md` sections 3.2.1 to 3.2.6. Names are recorded exactly as supplied; no surname, title, contact detail or consent has been added. Entering names is not approval of any assignment or exception.
+
+| Person | Proposed roles | Status |
+|---|---|---|
+| Project Owner | Owner; Independent Release Verifier | **PROPOSED — AWAITING FORMAL CONFIRMATION** |
+| Felix | Release Preparer; Phase 0 Test Operator (stand-ins only) | **PROPOSED — AWAITING FORMAL CONFIRMATION** |
+| Nathaniel | Release Signer; Key Custodian A | **PROPOSED — AWAITING FORMAL CONFIRMATION** |
+| Michael | Independent Technical Reviewer; Key Custodian B; IT Executable Placer | **PROPOSED — AWAITING FORMAL CONFIRMATION** (conflict C-1) |
+
+| Ref | Exception or conflict | Matrix entry | Recommendation | Status |
+|---|---|---|---|---|
+| E-1 | Owner as Independent Release Verifier | Owner/Verifier `!` | APPROVE Phase 0 only; DEFER production | **AWAITING OWNER DECISION** |
+| E-2 | Michael as Reviewer and IT Placer | Reviewer/Placer `!` | APPROVE Phase 0 only, excluding series D8 to D11 and anything he placed; DEFER later; REJECT wider forms | **AWAITING OWNER DECISION** |
+| C-1 | Michael as Key Custodian B with Reviewer and Placer | Reviewer/Signer ✗, Placer/Signer ✗ (no exception exists) | Cannot be excepted; resolve by naming another Custodian B (recommended), or reassigning Michael | **OPEN CONFLICT** |
+| GAP-1 | No eligible reviewer for D8 to D11 | Reviewer rule | Defer D8 to D11 or name a fifth person | Open |
+| GAP-2 | No eligible independent ceremony observer | Signing document section 4 | Resolved with C-1 option A | Open |
+| GAP-3 | P0-16 has one builder building and signing X0-S | Preparer/Signer ✗ | Felix builds; Nathaniel signs (proposed edit, not made) | Open |
+| GAP-4 | No deputies named | OD-28 | Name deputies within the matrix | Open |
+| GAP-5 | Written confirmation from each named person missing | n/a | Obtain before OA-72 can close | Open |
+
+Not an exception: Verifier/Placer (Owner and Michael are different people).
+
+**Confirmations still needed from each named person:** acceptance of the role, understanding of the separation rules, availability for the key lifetimes (OD-29), no conflicting duty, and a named deputy where required.
+
+### 11.2 Owner's provisional decisions (2026-11-24) — PROVISIONAL; not yet formally approved
+
+Recorded from the Owner's instruction as **proposed Owner decisions**, subject to a formal approval record. Detail and reasoning: `PHD-3.0-OWNER-DECISION-SUMMARY.md` sections 3.2.7 to 3.2.13. OA-72 stays **2 Awaiting owner approval (OPEN)**. No other item changed state; counts unchanged (80 items, 39 in state 2).
+
+| Ref | Provisional Owner decision | Limits that stay attached | Status |
+|---|---|---|---|
+| E-1 | APPROVE Owner as Independent Release Verifier, **Phase 0 only** | Production **DEFERRED**; compensating controls and the **deputy verifier requirement** kept | **PROVISIONAL OWNER DECISION** |
+| E-2 | APPROVE Michael as Reviewer and IT Placer for **narrowly scoped Phase 0 activity only** | Michael must **not review evidence for any release or test series he built, ran or placed**; production **DEFERRED**; D8 to D11 excluded | **PROVISIONAL OWNER DECISION** |
+| C-1 | **Option A preferred**: nominate a fifth existing PHD staff member as Key Custodian B | **Unresolved**; no name recorded; Michael's Custodian B role superseded; seat **UNFILLED** until the person is identified and confirms in writing | **PREFERRED RESOLUTION; OPEN** |
+| GAP-1 | **DEFER** D8 to D11 | Until an eligible independent reviewer is appointed; review requirement **not waived** | **DEFERRED** |
+| GAP-3 | APPROVE P0-16 split: Felix builds X0-S's unsigned source file; Nathaniel signs it | Checklist P0-16 and signing document 4.1 updated; **execution not authorised** | **PROVISIONAL OWNER DECISION** |
+
+**Personnel (all PROPOSED — AWAITING FORMAL CONFIRMATION):** Project Owner (Owner; Verifier, Phase 0 only); Felix (Preparer; Phase 0 Operator, stand-ins only); Nathaniel (Signer; Key Custodian A); Michael (Independent Reviewer and ceremony observer; IT Placer, narrow, Phase 0). **Key Custodian B: UNFILLED** (fifth person, not nominated). Deputy verifier, D8 to D11 reviewer, backup passphrase holders, ceremony machine preparer and signing-use witness: **UNFILLED / UNASSIGNED**.
+
+**Fifth person as both Custodian B and ceremony observer: not permitted** by the signing document (observer is the Independent Reviewer; Reviewer/Signer is ✗). Under Option A the observer is Michael.
+
+**New gaps:** GAP-6 (P0-17 and P0-18 also have a builder who signs; proposal only), GAP-7 (ceremony machine preparer), GAP-8 (backup passphrase holders), GAP-9 (signing-use witness), CON-1 (Custodian A also holds the executable certificate; observation only). GAP-4 sharpened: no eligible deputy verifier.
+
+**OA-72 remains open until:** Custodian B is named and confirms; a deputy verifier is named; D8 to D11 has an eligible reviewer or stays deferred; written confirmations are on file from every named person; ceremony, witness and backup roles are assigned; and the Owner formally records the decisions above. Phase 0, implementation and production remain **NO-GO**; expenditure **NOT AUTHORISED**.
+
+### 11.3 Resolution analysis of role and custody conflicts (2026-11-24) — proposals awaiting Owner decision
+
+Detail: `PHD-3.0-OWNER-DECISION-SUMMARY.md` sections 3.2.14 to 3.2.18. Sections 11.1 and 11.2 are preserved. **No person has accepted any role. OA-72 stays 2 Awaiting owner approval (OPEN).** No item changed state; counts unchanged.
+
+| Ref | Proposal | Recommendation | State |
+|---|---|---|---|
+| RES-1 | P0-17 and P0-18 follow the Preparer/Signer split (Preparer/Signer is a ✗ rule, not an exception) | Confirm; checklist wording corrected, execution not authorised | **AWAITING OWNER DECISION** |
+| RES-2 | A different person (X3) is IT Placer, so Michael can review D8 to D11; E-2 stays recorded and unused | Appoint X3 | **AWAITING OWNER DECISION** |
+| RES-3 | Name a deputy verifier (X2); no eligible deputy exists among the four named | Appoint | **AWAITING OWNER DECISION** |
+| RES-4 | Backup custody: strict reading (a backup passphrase holder is a key holder); two more Signer-class people (X4, X5) before any production ceremony; no workaround adopted | Confirm | **AWAITING OWNER DECISION** (production only) |
+| RES-5 | CON-1: C-AUTH to Custodian B, K-REL to Custodian A | Separate; zero cost | **AWAITING OWNER DECISION** |
+| RES-6 | Stand-in copy with ADMIN-TEST is an Operator test-fixture action; adopt the fixture audit record; per-Placer disposable test account for D8 to D11 | Confirm | **AWAITING OWNER DECISION** |
+| RES-7 | Define the Step 9 counter-signer and map the P0-20 roles (GAP-10, GAP-11) | Clarify | **AWAITING OWNER DECISION** |
+
+**Answers recorded:** the fifth person cannot be both Custodian B and ceremony observer. The ceremony observer is the Independent Reviewer (Michael under Option A). Ceremony machine preparer, witness and backup holders are not defined by the signing document and are proposed in the summary, section 3.2.15.
+
+**Smallest staffing model under the existing rules** (four named people plus): Phase 0 authorisation with D8 to D11 deferred: **2 more** (X1 Custodian B, X2 deputy verifier). Phase 0 including D8 to D11: **3 more** (adds X3 IT Placer). First production key ceremony: **5 more** (adds X4 and X5, backup passphrase holders), unless backup custody is redesigned through a separate review (not proposed).
+
+**OA-72 remains open.** Phase 0, implementation and production remain **NO-GO**; expenditure **NOT AUTHORISED**.
+
+### 11.4 Remediation design plan (2026-12-02) — proposals awaiting Owner decision
+
+> **PARTLY OWNER-APPROVED 2026-12-02 (RES-1 to RES-12); the RES-4, RES-9 and RES-10 portions still await an Owner choice. Recorded in register 11.5. Design only; nothing executed, signed or tested. OA-72 remains OPEN (X1 to X3 unnamed); Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-01 to CH-15.)
+
+RES-8 to RES-12 are new: RES-8 Signing Request and witnessed Signing Log; RES-9 extend E-1 to production; RES-10 pre-signing content assurance; RES-11 record issuance by X2 alone; RES-12 witness and counter-signer as different people. RES-1 to RES-7 are carried from 11.3. **No approval status changed. OA-72 stays state 2 (open). Counts unchanged.**
+
+### 11.5 Owner decision record (2026-12-02): "It is approved" — scope confirmed by the Owner as "All of RES-1 to RES-12 as proposed"
+
+Recorded exactly as instructed in the session. "As proposed" is applied literally; where a proposal was a choice that it did not make, no choice is invented.
+
+| Ref | Recorded outcome |
+|---|---|
+| RES-1 | Approved as proposed (P0-17/P0-18 split with the blind fixture method) |
+| RES-2 | Approved as proposed (X3 IT Placer and ceremony machine preparer only; no Operator, witness or attendee) |
+| RES-3 | Approved as proposed (X2 standing second Verifier-class person) |
+| RES-4 | **Approval does not choose strict or split; the choice is still open.** No production key may be created until it is made |
+| RES-5 | Approved as proposed (separate custody of K-REL and C-AUTH) |
+| RES-6 | Approved as proposed (ADMIN-TEST fixture reading and audit record; per-Placer disposable account) |
+| RES-7 | Approved as proposed (counter-signer definition; P0-20 role mapping; tenant administrator to be named by the Owner) |
+| RES-8 | Approved as proposed (Signing Request and witnessed Signing Log) |
+| RES-9 | **Open**: the proposal did not say whether E-1 extends to production |
+| RES-10 | **Open**: pre-signing content assurance was a candidate only |
+| RES-11 | Approved as proposed: X2 does not issue the record alone; no exception requested |
+| RES-12 | Approved as proposed: separate witness and counter-signer not required in Phase 0; the concentration is accepted and recorded (RK-33) |
+
+**Unchanged:** OA-72 stays open (X1, X2 and X3 unnamed; no written confirmations). Exceptions E-1 and E-2 are as in 11.2. No other OA item changed state; counts unchanged. Phase 0, implementation and production remain NO-GO. Expenditure remains NOT AUTHORISED. All validation results remain NOT RUN.
+
 ## Revision history (Design Review Remediation)
 
 | Date | Change |
 |---|---|
 | 2026-11-23 | Section 3H added (OA-69 to OA-80); counts updated to 80 items; certificate wording corrected. |
 | 2026-11-23 | Section 10 added: proposed design baseline designation (commit and archive checksum), awaiting owner acceptance. No item changed state; companion documents `PHD-3.0-OWNER-DECISION-SUMMARY.md` and `PHD-3.0-PHASE-0-READINESS-PLAN.md`. |
+| 2026-11-23 | Section 11 added: proposed OA-72 personnel, exceptions E-1 and E-2 (awaiting owner decision), conflict C-1 and gaps. OA-72 state unchanged (2 Awaiting owner approval); counts unchanged. |
+| 2026-11-24 | Section 11.2 added: Owner's provisional decisions on E-1, E-2, C-1, GAP-1, GAP-3, full personnel state, new gaps GAP-6 to GAP-9 and CON-1. Section 11.1 (original proposal) preserved. OA-72 still state 2 and open; no counts changed. |
+| 2026-11-24 | Section 11.3 added: resolution analysis of role and custody conflicts, proposals RES-1 to RES-7 awaiting Owner decision, staffing model. Sections 11.1 and 11.2 preserved. OA-72 still state 2 and open; no counts changed. |

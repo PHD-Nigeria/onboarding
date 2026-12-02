@@ -73,6 +73,9 @@
 
 ## 5. TECH/ADMIN trust boundary and the launch problem
 
+> **PROPOSED — AWAITING OWNER DECISION (technical validation T-8). Not adopted. Design only; nothing executed, signed or tested. OA-72 remains OPEN; Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-15.)
+> Proposed replacement for control 3: "A running helper cannot establish its own integrity. Any runtime comparison is defence in depth against a release manifest signed by K-REL and supplied as data; feasibility requires technical validation. The catalogue key never authorises an executable hash." The current wording ("image hash against the signed bundle's expected hash") stands until the Owner decides.
+
 When the technician starts the helper through UAC, Windows launches whatever file is at the helper path. If that file sits in a folder TECH can write, a malicious TECH could replace it between the click and the elevation and receive code execution as ADMIN. This matters only if the person who types the ADMIN credentials is not the person who controls the file (if the technician knows the ADMIN password anyway, no new power is gained).
 
 Controls, in order of preference (none needs money):
@@ -115,6 +118,15 @@ Hostile inputs for pipe messages and bundle files (oversize, unknown fields, wro
 8. **Login-protected download on the free portal:** the executable is therefore kept in Microsoft 365, not on Netlify.
 
 Each is documented with the free alternative used and its limitation; none is replaced by a weaker silent shortcut.
+
+## 9A. Threats proposed by OA-72 Rev 4 (not adopted)
+
+> **PARTLY OWNER-APPROVED 2026-12-02 (RES-8, RES-10); the RES-4, RES-9 and RES-10 portions still await an Owner choice. Recorded in register 11.5. Design only; nothing executed, signed or tested. OA-72 remains OPEN (X1 to X3 unnamed); Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-04, CH-06.)
+
+| ID | Threat | Proposed mitigation | Tests |
+|---|---|---|---|
+| T28 (proposed) | The record's hash and size come from a single person or from the package, so a change outside the signed bytes passes | Witnessed Signing Log as the source of H and S; Step 5 three-way comparison | AT-O12, AT-O13 |
+| T29 (proposed) | What was signed is not what the source should produce (change before signing) | Owner Signing Request; candidate independent rebuild or review (RES-10); stated limit | AT-O13 |
 
 ## 10. Threats added by the design review remediation (2026-11-23)
 

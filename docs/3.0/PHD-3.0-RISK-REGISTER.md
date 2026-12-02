@@ -50,6 +50,17 @@ Reading: **Likelihood / Impact** are before mitigation. **Residual** assumes the
 | RK-27 | Retention and privacy of journals, reports and verification records unapproved | OD-32 | Open | DPO and Owner decision | DPO |
 | RK-28 | Legacy D1, D7, M1a mistaken for 3.0 approvals | Approval register | Controlled (legacy-only) | Owner confirmation | Owner |
 
+## 2A. Risks proposed by OA-72 Rev 4 (not adopted; not counted in the rating summary)
+
+> **PARTLY OWNER-APPROVED 2026-12-02 (RES-4, RES-8, RES-10, RES-12); the RES-4, RES-9 and RES-10 portions still await an Owner choice. Recorded in register 11.5. Design only; nothing executed, signed or tested. OA-72 remains OPEN (X1 to X3 unnamed); Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-04, CH-12.)
+
+| ID | Risk | L / I | Design mitigation | Residual | Tests | Decisions |
+|---|---|---|---|---|---|---|
+| **RK-30 (proposed)** | Pre-signing content is not independently assured; a change before signing is undetectable by verification | M / H | Owner Signing Request; candidate independent rebuild or review; stated limit | M | AT-O13 | RES-10 |
+| **RK-31 (proposed)** | H and S come from a single person or from the package | M / H | Witnessed Signing Log as the source; Step 5 three-way comparison | L–M | AT-O12, AT-O13 | RES-8 |
+| **RK-32 (proposed)** | Backup custody interpretation (strict or split) undecided; a person could reconstruct two key classes | M / H | Capability table (M, P, RA, RE, W, PR); no production key until chosen | M | AT-K10 | RES-4 |
+| **RK-33 (proposed)** | The same person witnesses signing and counter-signs the record in Phase 0 | M / M | Separate people if the Owner adds one more person; otherwise accepted and recorded | M | AT-K9 | RES-12 |
+
 ## 3. Rating summary
 
 Open **29**. Unproven residuals depend on tests that are **NOT RUN**. Nothing in this register has been closed by evidence.

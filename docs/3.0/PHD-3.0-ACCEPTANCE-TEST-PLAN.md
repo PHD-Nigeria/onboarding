@@ -205,6 +205,18 @@ All tests below are **planned and NOT RUN**. Kinds as defined at the top (U, I, 
 | **AT-V13** | Static scan: the only WinGet identifiers in the product are the five approved ones plus the Office Deployment Tool identifier already used in Phase 2B | S |
 | **AT-V14** | Registration found but executable missing (and the reverse): reduced strength and manual attention | U |
 
+### OA-72 Rev 4 proposed tests (NOT RUN; not adopted)
+
+> **PARTLY OWNER-APPROVED 2026-12-02 (RES-1, RES-4, RES-8); the RES-4, RES-9 and RES-10 portions still await an Owner choice. Recorded in register 11.5. Design only; nothing executed, signed or tested. OA-72 remains OPEN (X1 to X3 unnamed); Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-01, CH-02, CH-04, CH-06, CH-12.)
+
+| ID | Test | Kind |
+|---|---|---|
+| **AT-O12** | A release whose signed content is unchanged but whose checksum field or certificate-table area is altered keeps Step 6a valid and is caught by Step 5 (dev artifacts only; mechanism requires technical validation) | Windows test |
+| **AT-O13** | Signing Request, Signing Log and IT Verification Record cross-check; a record whose H came from the package is refused | Review |
+| **AT-K9** | Signing Log completeness: two named custodians for the K-REL and C-AUTH lines, names present in the Key Ceremony Record, witness eligible | Review |
+| **AT-K10** | Recovery rehearsal on paper with development keys (RA, RE, W, PR roles; both backup readings) | Review |
+| **AT-O11 notes** | Wrong-signer fixtures use a pre-registered blind plan: Felix writes the plan and prepares unsigned files; Nathaniel creates labelled test certificates (A expected; B wrong subject; B' wrong certificate with the same subject text; C expired), signs, and seals the mapping with the Reviewer; the Preparer holds no certificate; the Verifier is blind; all destroyed at Phase 0 end. Expired sample: past-dated test certificate if the tool allows, else short-lived and wait; no system-clock change; Reviewer pre-records dates; separate manifest-expiry sample (claims T-5, T-9) | Windows test |
+
 ## 5. Elevation and TECH/ADMIN (X)
 
 | ID | Test | Kind |

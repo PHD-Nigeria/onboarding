@@ -62,6 +62,21 @@
 | H Detection (new) | Application detection on a test machine | F6 | AT-V1–V14 | RK-15, RK-16 |
 | F (optional) | As before | — | — | — |
 
+## 4A. OA-72 Rev 4 proposed rows (not adopted)
+
+> **PARTLY OWNER-APPROVED 2026-12-02 (RES-1 to RES-12); the RES-4, RES-9 and RES-10 portions still await an Owner choice. Recorded in register 11.5. Design only; nothing executed, signed or tested. OA-72 remains OPEN (X1 to X3 unnamed); Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-01 to CH-15.)
+
+| Finding | Proposed work product | Tests | Risks | Decisions |
+|---|---|---|---|---|
+| CH-01, CH-02, CH-14 | Blind fixture method; expired sample; dev certificate with X1's role | AT-O11 notes | RK-03 | RES-1 |
+| CH-03 | Dev certificate marking (signing document 3.1 rule 8) | AT-K4 | RK-03 | RES-1 |
+| CH-04, CH-06 | SR, Signing Log, B/D/H/S (procedure 7.0 to 7.4) | AT-O12, AT-O13 | RK-30, RK-31 | RES-8, RES-10 |
+| CH-05, CH-08 | Four-way distinction; R-SIGN 8 (signing document 4.4) | AT-K9 | RK-33 | RES-5, RES-8 |
+| CH-07, CH-09, CH-11 | Role rules; counter-signer (procedure sections 2, Steps 2 and 9) | AT-K9 | RK-33 | RES-2, RES-3, RES-7, RES-11, RES-12 |
+| CH-10 | Name an existing tenant administrator (Owner fact) | | | RES-7 |
+| CH-12, CH-13 | Backup custody and recovery (signing document 4.3) | AT-K10 | RK-32 | RES-4 |
+| CH-15 | Remove helper self-hash claim (procedure 5, security architecture 5) | | | technical validation T-8 |
+
 ## 5. Coverage statement
 
 Every REQ and every finding maps to at least one decision, risk, test and approval item. **No mapped item is closed by evidence**; all tests are NOT RUN and all approvals are outstanding.

@@ -9,6 +9,7 @@
 |---|---|---|
 | 1 | 2026-11-23 | New. Replaces the high-level verification layers in Release Architecture section 3 with an exact, reproducible procedure. |
 | 2 | 2026-11-23 | Final Authenticode verification correction: Step 6 now separates cryptographic signature validity from chain trust and signer identity (see procedure Step 6, AT-O6, AT-O11, RK-29). |
+| 3 | 2026-12-02 | **OA-72 Rev 4 (proposed, not adopted):** proposal blocks added under section 2, Steps 2, 5, 6, 9, section 5 and new 7.0, 7.1A, 7.3, 7.4. Existing normative text unchanged. |
 
 ---
 
@@ -19,6 +20,14 @@ Establish that the `PHD-Installer.exe` about to be placed in `%ProgramFiles%\PHD
 **R-HASH:** a hash shown on the download page, in the package folder or in a chat message is **informational only**. Authority comes from the **signed release manifest verified independently** and the **IT Verification Record** delivered by a separate channel.
 
 ## 2. Roles and trust boundary
+
+> **OWNER-APPROVED 2026-12-02 (RES-2, RES-3, RES-7, RES-8, RES-12). Recorded in register 11.5. Design only; nothing executed, signed or tested. OA-72 remains OPEN (X1 to X3 unnamed); Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-07, CH-09, CH-11.)
+> Proposed role wording (not yet part of the table above):
+> - **Release Preparer:** builds the unsigned file; records B (and D where a validated mechanism exists) and size; assembles the package. May not hold any key or certificate, sign, verify, place, issue the IT Verification Record, or act as witness.
+> - **Signing custodians:** the K-REL custodian signs the release manifest; the C-AUTH custodian signs the executable. In production these are two different people unless the Owner has recorded a different allocation. Each signs only for an Owner-approved Signing Request, in a session with an independent witness.
+> - **Witness:** holds no key; is not the Preparer, the Verifier, the Placer or the Reviewer of that log; signs the Signing Log.
+> - **Release Manager (uploader):** uploads the signed package. May not issue the IT Verification Record for a release that person uploaded.
+> - **Counter-signer:** not the Verifier, Preparer, Signer-class person, Placer or Reviewer of that record.
 
 | Role | May | May not | Trusted for |
 |---|---|---|---|
@@ -54,6 +63,9 @@ Each step has an **input**, an **action**, a **pass condition** and a **fail act
 
 ### Step 2 — Receive the IT Verification Record through a separate trusted channel
 
+> **OWNER-APPROVED 2026-12-02 (RES-3, RES-8, RES-11, RES-12). Recorded in register 11.5. Design only; nothing executed, signed or tested. OA-72 remains OPEN (X1 to X3 unnamed); Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-04, CH-09.)
+> Proposed addition: the IT Verification Record is issued by the Owner. Where the Owner is also the Verifier for the release (exception E-1, Phase 0 only), the record carries a second signature from an eligible counter-signer. The Release Manager never issues the record for a release that person uploaded. The record is built from the Owner's **Signing Request** (version, B, D, thumbprint, `keyId`, expiry) and from the witnessed **Signing Log** (H, S, log entry IDs). A hash "from the approved build" is B, the unsigned file's hash; it cannot equal the signed file's H (see 7.0).
+
 1. The Owner or Release Manager issues an **IT Verification Record** (blank template, section 7) for the release **before** or independent of the package, by a channel that is **not** the Netlify portal, not the Microsoft 365 library that carries the exe, and not the preparer's package. Acceptable channels are a signed hard copy, hand-delivery, or a message the verifier confirms by voice with the Owner (the channel decision is OD-29/OA item; **not decided**).
 2. The record states: release version, intended exe SHA-256, expected file size, signer thumbprint (C-AUTH), release-manifest `keyId`, `notBefore`/`expiresAt`, and the Owner's approval reference.
 3. **Pass:** record received through the separate channel, from a person the Verifier can identify. **Fail:** record missing, or arrived only inside the package or via the same channel as the package → REJECT (or HOLD until a proper record arrives).
@@ -73,11 +85,17 @@ Each step has an **input**, an **action**, a **pass condition** and a **fail act
 
 ### Step 5 — Calculate and compare the executable hash and size
 
+> **OWNER-APPROVED 2026-12-02 (RES-8). Recorded in register 11.5. Design only; nothing executed, signed or tested. OA-72 remains OPEN (X1 to X3 unnamed); Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-04, CH-06.)
+> Proposed addition: the record's H and S come from the witnessed Signing Log. H and S are never taken from the package, from the manifest alone or from the portal. Changes outside the authenticated bytes (checksum field, certificate-table entry, certificate table) leave Step 6a valid and are detected only here.
+
 1. On the verifier workstation compute SHA-256 of `PHD-Installer.exe` (candidate method: `Get-FileHash -Algorithm SHA256`; **requires technical validation** on the verifier build) and its size in bytes.
 2. Compare **three** values: computed hash; hash in the **signed manifest**; hash in the **IT Verification Record**. All three must be identical. Compare size likewise.
 3. **Pass:** all identical. **Fail:** any difference (including case-insensitive-only matches that are not byte-for-byte identical after normalising hexadecimal case) → REJECT. A hash printed on the portal is **not** an input.
 
 ### Step 6 — Establish the signature's validity and the signer's identity (two separate findings)
+
+> **OWNER-APPROVED 2026-12-02 (RES-8). Recorded in register 11.5. Design only; nothing executed, signed or tested. OA-72 remains OPEN (X1 to X3 unnamed); Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-04, CH-06.)
+> Proposed addition to 6a: where a validated mechanism exists, the Verifier recomputes the Authenticode digest D and compares it with D in the Owner's Signing Request. **Where no mechanism exists, this comparison is HOLD, not PASS.** No built-in tool is evidenced for computing D (claim T-1, requires technical validation).
 
 Step 6 produces **two independent findings**. Both must be established, and neither substitutes for the other. A third observation (chain trust) is recorded but is **not** evidence of validity.
 
@@ -127,6 +145,9 @@ A rejected release is never "fixed" by the verifier (no re-hashing to match, no 
 
 ### Step 9 — Record the result
 
+> **OWNER-APPROVED 2026-12-02 (RES-7, RES-12). Recorded in register 11.5. Design only; nothing executed, signed or tested. OA-72 remains OPEN (X1 to X3 unnamed); Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-11.)
+> Proposed correction: "a counter-signature by the Owner's delegate" is undefined. Replace by "a counter-signature by an eligible counter-signer (not the Verifier of this release)". Until the Owner decides, the existing wording stands and the delegate remains **undefined**.
+
 The Verifier completes the **Verification Result Record** (section 7): every step's observed value, the verdict (PASS / REJECT / HOLD), the verifier's identity, date/time, workstation ID, and a signature or counter-signature by the Owner's delegate. The record is stored per OD-32 retention (periods **proposed, not approved**) in the verifier's records, **never** on the portal or in Git if it contains personal data beyond names of roles. A **PASS** produces the **IT Verification Record** reference number that the IT Placer and technicians see. *(The actual values appear only when a real run is authorised. None exist now.)*
 
 ### Step 10 — Transfer the approved executable to the protected location
@@ -138,6 +159,9 @@ The Verifier completes the **Verification Result Record** (section 7): every ste
 5. **Fail:** re-check mismatch → delete the placed file, REJECT, report as tampering.
 
 ## 5. Re-verification on the machine (every provisioning session)
+
+> **PROPOSED — AWAITING OWNER DECISION (technical validation T-8). Not adopted. Design only; nothing executed, signed or tested. OA-72 remains OPEN; Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-15.)
+> Proposed correction: an executable cannot contain its own final hash, and a catalogue key can never authorise an executable hash (Release Architecture section 4). A running helper cannot establish its own integrity. Any runtime comparison is defence in depth against a release manifest signed by K-REL and supplied as data; feasibility is unproven. The statement that a manifest is "embedded at build" is therefore **unconfirmed**.
 
 Independent of the offline procedure, each session performs the **runtime integrity checks** in the Technical Design (UI checks its own path; helper re-checks path and its own signature/hash against the verifier-issued reference carried in the manifest embedded at build). **A runtime self-check cannot protect against a fully compromised exe**; that is why placement is gated by the offline procedure. The IT Verification Record reference shown in the window is **informational**; it is not a security decision made by the technician.
 
@@ -182,6 +206,48 @@ Independent of the offline procedure, each session performs the **runtime integr
 | 9 | Verdict: PASS / REJECT / HOLD | | |
 | 10 | Placement and post-copy re-check (machine, time) | | |
 | — | Verifier name / signature / date / workstation | | |
+
+### 7.0 B, D, H, S: how the four values relate (PROPOSED; technical validation required)
+
+> **OWNER-APPROVED 2026-12-02 (RES-8). Recorded in register 11.5. Design only; nothing executed, signed or tested. OA-72 remains OPEN (X1 to X3 unnamed); Phase 0, implementation and production remain NO-GO.** (OA-72 Rev 4, 2026-12-02; source: remediation design plan, findings CH-04, CH-06.)
+
+| Value | Meaning | Known when | Changed by signing? |
+|---|---|---|---|
+| **B** | SHA-256 of the unsigned file as built | At build | Yes: signing adds bytes, so B is not the signed file's hash |
+| **D** | Authenticode digest (PE image hash) | At build and after signing | Unchanged by design, because Authenticode excludes the checksum field, certificate-table entry and certificate table (claim T-2; algorithm must be SHA-256 and the tool setting is unvalidated) |
+| **H** | SHA-256 of the whole signed file | Only after signing | It is the signed file's own hash |
+| **S** | Size in bytes of the signed file | Only after signing | Yes |
+
+B cannot be compared with H. The record cannot carry H "before" the package exists; H arrives from the witnessed signing session.
+
+### 7.1A Fields proposed for the IT Verification Record
+
+B, D (if computable), H, S, Signing Request reference, Signing Log entry IDs. Blank until a release exists; no value is invented.
+
+### 7.3 Signing Request (blank template; PROPOSED)
+
+| Field | Value |
+|---|---|
+| SR reference | *(to be assigned)* |
+| Release version, channel | |
+| B (unsigned SHA-256) and unsigned size | |
+| D (Authenticode digest) and algorithm, or "no validated mechanism" | |
+| Expected C-AUTH thumbprint; K-REL `keyId` | |
+| Issued by (Owner), date, how B was recomputed on the Owner's workstation | |
+
+### 7.4 Signing Log (blank template; PROPOSED; one entry per key use)
+
+| Field | Value |
+|---|---|
+| Entry ID; date and time; date source | |
+| Key class and identifier (K-REL `keyId`, C-AUTH thumbprint, K-CAT `keyId`, or K-DEV label) | |
+| Purpose (`phd-release-manifest`, executable, catalogue) | |
+| Input (SR reference, B, D, or manifest hash) and output (H, S) | |
+| Custodian name and own signature or initials | |
+| Witness name and signature | |
+| Machine ID; note that the passphrase was not observed | |
+
+**Limit:** the Verifier can cross-check the log but cannot prove it is genuine; that rests on the human channel. Nothing here is a cryptographic control, and it gives no protection if a custodian, the witness and the Owner collude.
 
 ## 8. Cross-references
 
