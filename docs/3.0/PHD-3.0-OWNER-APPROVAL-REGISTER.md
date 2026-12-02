@@ -450,6 +450,14 @@ Names are recorded exactly as supplied by the Owner (given names only; no surnam
 
 **OA-72 remains OPEN.** Unfilled or unconfirmed: X5; confirmations for X1 to X4; tenant administrator; RES-10. Phase 0, implementation and production remain NO-GO.
 
+### 11.7 Owner confirmation on behalf of X1 to X4 (2026-12-02)
+
+The Owner (Project Owner and Head of IT) stated that he confirms on behalf of Remi, Chibuike, Amaka and Adebayo, and that they hold no conflicting roles. **Recorded as the Owner's statement, not as individual acceptance:** no written acceptance from any of the four has been received, and none is claimed. PHD staff status and absence of conflicting roles are the Owner's statement and are not independently evidenced here.
+
+Effect: positions X1 to X4 are recorded as **CONFIRMED BY THE OWNER ON THEIR BEHALF (individual acceptance not obtained)**. This is not an exception and does not alter E-1 or E-2.
+
+**OA-72 remains OPEN.** Still unresolved: X5 (K-CAT and C-AUTH backup holder, unfilled); RES-10; tenant administrator (CH-10); formal Owner approval record for OA-72. Phase 0, implementation and production remain NO-GO.
+
 ## Revision history (Design Review Remediation)
 
 | Date | Change |
